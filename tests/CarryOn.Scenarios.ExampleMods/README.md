@@ -63,6 +63,26 @@ with `EntityCarryAttachScenarios`), and CarryOnTestFixtures (the scenario-suite
 fixture mod) make it seven — the deviations are recorded
 in the plans' status logs.
 
+### Stale engine assemblies after switching `VINTAGE_STORY`
+
+If a run fails with `AtlasSetupException: VintagestoryAPI.dll was already
+loaded ... and it differs from the VINTAGE_STORY install's copy`, the output
+directory holds engine DLLs copied from a **different** install than the one
+`VINTAGE_STORY` now points at (the assembly version in the message, e.g.
+`1.0.0.0` vs the install's `1.22.7.0`, identifies the older one). The engine
+references are `<Private>false</Private>` so the build never refreshes these
+files, and `dotnet clean` will not remove them either: Atlas stages the
+install's copy at boot, but the stale file can be loaded before staging runs.
+
+Fix: delete the stale engine artifacts from the affected output directory —
+`Vintagestory*.dll`, `Vintagestory*.pdb`, and any leftover
+`*.atlas-staging` (or simply delete `bin`) — then re-run. Atlas re-stages the
+correct install's copies at boot.
+
+```powershell
+Remove-Item "bin\Release\net10.0\Vintagestory*" -Recurse -Force
+```
+
 ## Behavior decisions encoded by the rows
 
 1. **The seed mirrors production, not shipped defaults.** The rows seed
