@@ -45,18 +45,22 @@ Story install (e.g. `C:\VintageStory\1.22.6`); `VINTAGE_STORY_DATA` points at
 a data root whose `CarryOnDev\Mods\` contains exactly one `foodshelves*.zip`
 (the third-party dependency, staged by the project's `StageFoodShelves` build
 target as `foodshelves.zip` beside the test assembly); and the CarryOnLib,
-RackEmUp, BarrelRackDemo, and CarryEntityDemo checkouts are siblings of this
-repo. The script Release-builds all five mods (CarryOnLib, CarryOn, RackEmUp,
-BarrelRackDemo, CarryEntityDemo — warnings are errors) and then runs
+RackEmUp, BarrelRackDemo, CarryEntityDemo, and CarryOnTestFixtures checkouts
+are siblings of this
+repo. The script Release-builds all six mods (CarryOnLib, CarryOn, RackEmUp,
+BarrelRackDemo, CarryEntityDemo, CarryOnTestFixtures — warnings are errors) and
+then runs
 `dotnet test`.
 
 Staged mods (AssemblyInfo `AtlasMods`, resolved relative to the test
 assembly's output — this project is a sibling of `CarryOn.Scenarios`, so the
 `..` counts match the main suite's): `bin/CarryOn.zip` (5×`..`),
-`CarryOnLib/RackEmUp/BarrelRackDemo/CarryEntityDemo` zips (6×`..`), and
+`CarryOnLib/RackEmUp/BarrelRackDemo/CarryEntityDemo/CarryOnTestFixtures` zips
+(6×`..`), and
 `foodshelves.zip`. The plan's spec said four zips; BarrelRackDemo's real-world
-dependency on foodshelves, and CarryEntityDemo's entity-pickup fixture (added
-with `EntityCarryAttachScenarios`), make it six — the deviations are recorded
+dependency on foodshelves, CarryEntityDemo's entity-pickup fixture (added
+with `EntityCarryAttachScenarios`), and CarryOnTestFixtures (the scenario-suite
+fixture mod) make it seven — the deviations are recorded
 in the plans' status logs.
 
 ## Behavior decisions encoded by the rows
@@ -116,7 +120,7 @@ in the plans' status logs.
    sign assertion is written against the engine's own pick.** A mod cannot add
    blocktypes to the vanilla `game:` domain, so the dummy family
    (`game:multiblock-carrydemo-p1-0-0` … `p3-0-0`) lives there in
-   CarryEntityDemo and the controller stays in `carrieddemo:`. Separately,
+   CarryOnTestFixtures and the controller stays in `carrytest:`. Separately,
    `VSSurvivalMod.BlockSign.OnPickBlock` rewrites a wall sign's code to
    `ground-north`/`wall-north` (pre-existing vanilla behavior, not a CarryOn
    defect), so it does not assert a placed block code: it asserts against
@@ -171,7 +175,7 @@ in the plans' status logs.
   `game:multiblock-carrydemo-p1-0-0`: angle `0` returns the block's own code, while
   `90`/`180`/`270` return `game:multiblock-monolithic-*` because the engine rebuilds
   the path from a literal `"multiblock-monolithic"`, keeping only the domain. The pin
-  lives in this suite because `CarryEntityDemo`'s `multiblock-carrydemo` type is
+  lives in this suite because `CarryOnTestFixtures`' `multiblock-carrydemo` type is
   staged only here, and the main suite must not see it. **The rows assert a defect:**
   they are expected to fail once VS derives the type segment from the block's own
   code path, and that failure is the intended signal - do not loosen the assertion to

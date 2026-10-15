@@ -160,8 +160,8 @@ namespace CarryOn.Scenarios.ExampleMods
         /// The twin needs a target that boots carryable-less, and the default surface has
         /// none: every block that shares a class, entity-class or allowlisted shape key with
         /// a donor boots with its own carryable patch, so the automapper - which only
-        /// clones onto <c>!IsCarryable()</c> blocks - has nothing to clone onto. RackEmUp
-        /// therefore ships <c>rackemup:moldrack-twin-*</c>, a mold rack blocktype with no
+        /// clones onto <c>!IsCarryable()</c> blocks - has nothing to clone onto.
+        /// CarryOnTestFixtures therefore ships <c>carrytest:moldrack-twin-*</c>, a mold rack blocktype with no
         /// <c>carryon:carryable</c> behavior. The scan below finds the twins by the
         /// automapper's own rules rather than by name, and the premise demands at least one
         /// so the clause cannot pass vacuously.

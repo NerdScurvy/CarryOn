@@ -35,8 +35,9 @@
 # against the newest install in the matrix, then every install runs
 # `dotnet test --no-build` - a build against an older engine is refused by
 # Atlas's preflight when run on a newer one. With the ExampleMods suite in
-# scope the build covers all five mods (CarryOnLib, CarryOn, RackEmUp,
-# BarrelRackDemo, CarryEntityDemo - their zips are what its [AtlasMods]
+# scope the build covers all six mods (CarryOnLib, CarryOn, RackEmUp,
+# BarrelRackDemo, CarryEntityDemo, CarryOnTestFixtures - their zips are what its
+# [AtlasMods]
 # stages, so they must be regenerated before the sweep); -Suite Main builds
 # only the two the main suite stages.
 #
@@ -275,6 +276,7 @@ $modProject = Join-Path $PSScriptRoot "..\..\CarryOn.csproj"
 $rackEmUpProject = Join-Path $PSScriptRoot "..\..\..\RackEmUp\RackEmUp.csproj"
 $barrelRackProject = Join-Path $PSScriptRoot "..\..\..\BarrelRackDemo\BarrelRackDemo.csproj"
 $carryEntityDemoProject = Join-Path $PSScriptRoot "..\..\..\CarryEntityDemo\CarryEntityDemo.csproj"
+$carryTestFixturesProject = Join-Path $PSScriptRoot "..\..\..\CarryOnTestFixtures\CarryOnTestFixtures.csproj"
 
 $buildList = @(
     @{ Label = "CarryOnLib"; Project = $libProject; WarningsAsErrors = $true },
@@ -284,7 +286,8 @@ if ($Suite -contains "ExampleMods") {
     $buildList += @(
         @{ Label = "RackEmUp"; Project = $rackEmUpProject; WarningsAsErrors = $true },
         @{ Label = "BarrelRackDemo"; Project = $barrelRackProject; WarningsAsErrors = $true },
-        @{ Label = "CarryEntityDemo"; Project = $carryEntityDemoProject; WarningsAsErrors = $true }
+        @{ Label = "CarryEntityDemo"; Project = $carryEntityDemoProject; WarningsAsErrors = $true },
+        @{ Label = "CarryOnTestFixtures"; Project = $carryTestFixturesProject; WarningsAsErrors = $true }
     )
 }
 
@@ -296,7 +299,7 @@ foreach ($b in $buildList) {
 }
 
 # Pass A compiles the same projects: the mods above plus each in-scope suite's
-# test project (with both suites in scope, the seven projects).
+# test project (with both suites in scope, the eight projects).
 $compileList = @($buildList)
 foreach ($s in $suites) {
     if ($Suite -notcontains $s.Name) { continue }

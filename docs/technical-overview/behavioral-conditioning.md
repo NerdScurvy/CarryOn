@@ -242,7 +242,7 @@ Empty/whitespace conditions mean "no condition" and are never treated as conditi
 "enabledCondition": "carryon.Carryables.Clutter&carryon.Carryables.Bookshelf"
 ```
 
-**Coexistence — an unconditional base plus a conditional patch** (from the CarryEntityDemo test block):
+**Coexistence — an unconditional base plus a conditional patch** (from the CarryOnTestFixtures test block):
 
 ```json
 "behaviors": [

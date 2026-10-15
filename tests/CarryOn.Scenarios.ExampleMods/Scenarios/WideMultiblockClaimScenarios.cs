@@ -30,7 +30,7 @@ namespace CarryOn.Scenarios.ExampleMods
     /// the real write set and a claim-straddling structure can be picked up past the
     /// gate while the identical placement is denied.
     ///
-    /// Vehicle: <c>carrieddemo:wide-multiblock-block</c> (CarryEntityDemo), a 4×1×1
+    /// Vehicle: <c>carrytest:wide-multiblock-block</c> (CarryOnTestFixtures), a 4×1×1
     /// <c>Multiblock</c> behavior block with an unconditional Hands carryable and
     /// dummies at dx +1..+3. Three facts make it the right vehicle:
     /// <list type="bullet">
@@ -70,7 +70,7 @@ namespace CarryOn.Scenarios.ExampleMods
     [AtlasDataFiles("fixtures/WideMultiblockConfig", TargetPath = "ModConfig")]
     public class WideMultiblockClaimScenarios : CarryOnScenarioBase
     {
-        private const string WideBlockCode = "carrieddemo:wide-multiblock-block";
+        private const string WideBlockCode = "carrytest:wide-multiblock-block";
 
         /// <summary>Dummy offsets from the controller (dx +1..+3, same y/z).</summary>
         private static readonly int[] DummyOffsetsX = [1, 2, 3];

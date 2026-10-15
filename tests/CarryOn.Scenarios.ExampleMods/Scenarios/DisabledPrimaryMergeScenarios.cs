@@ -38,7 +38,7 @@ namespace CarryOn.Scenarios.ExampleMods
     /// No vanilla block can host the shape: <c>enabledCondition</c> is read only from
     /// behavior JSON (<c>BlockBehaviorCarryable.ParseBaseSettings</c>), and the resolver
     /// early-returns at one or fewer carryables, so the coverage lives here. The fixture
-    /// (<c>carrieddemo:disabledbase-overlay-block</c>) is the composition of two existing
+    /// (<c>carrytest:disabledbase-overlay-block</c>) is the composition of two existing
     /// ones - <c>overlaybase-block</c>'s priority-0 base plus priority-0
     /// <c>overrideExistingProperties</c> overlay, and <c>conditional-only-block</c>'s
     /// <c>carryon.Carryables.Chest</c> condition - with one decisive change: the condition
@@ -66,13 +66,13 @@ namespace CarryOn.Scenarios.ExampleMods
     public class DisabledPrimaryMergeScenarios : CarryOnScenarioBase
     {
         /// <summary>The M7 shape: disabled non-override base plus unconditional overlay.</summary>
-        private const string DisabledBaseOverlayBlock = "carrieddemo:disabledbase-overlay-block";
+        private const string DisabledBaseOverlayBlock = "carrytest:disabledbase-overlay-block";
 
         /// <summary>R2's healthy control: both carryables unconditional, so the merge runs.</summary>
-        private const string EnabledBaseOverlayBlock = "carrieddemo:overlaybase-block";
+        private const string EnabledBaseOverlayBlock = "carrytest:overlaybase-block";
 
         /// <summary>R3's control: a lone disabled non-override, the shipped single-behavior shape.</summary>
-        private const string SingleDisabledBlock = "carrieddemo:conditional-only-block";
+        private const string SingleDisabledBlock = "carrytest:conditional-only-block";
 
         /// <summary>Declared only by this fixture's overlay; the class default is 0.8.</summary>
         private const float OverlayOnlyInteractDelay = 1.5f;
@@ -370,7 +370,7 @@ namespace CarryOn.Scenarios.ExampleMods
             Assert.True(
                 World.Api.World.GetBlock(new AssetLocation(DisabledBaseOverlayBlock)) != null,
                 $"Row premise: the registry must hold '{DisabledBaseOverlayBlock}' "
-                + "(is CarryEntityDemo staged with the fixture's blocktype?)");
+                + "(is CarryOnTestFixtures staged with the fixture's blocktype?)");
             Assert.True(
                 World.Api.World.GetBlock(new AssetLocation(EnabledBaseOverlayBlock)) != null,
                 $"Row premise: the registry must hold '{EnabledBaseOverlayBlock}', R5's "

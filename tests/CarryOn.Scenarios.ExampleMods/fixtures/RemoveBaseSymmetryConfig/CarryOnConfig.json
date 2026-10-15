@@ -6,12 +6,12 @@
   "CarryablesFilters": {
     "AutoMapSimilar": true,
     "RemoveBaseCarryableBehaviour": [
-      "carrieddemo:conditional-only-block",
-      "carrieddemo:multicarry-block",
-      "carrieddemo:zeropriority-multicarry-block",
-      "carrieddemo:overlaybase-block",
-      "carrieddemo:lonesharedbase-block",
-      "carrieddemo:unconditionalbase-block"
+      "carrytest:conditional-only-block",
+      "carrytest:multicarry-block",
+      "carrytest:zeropriority-multicarry-block",
+      "carrytest:overlaybase-block",
+      "carrytest:lonesharedbase-block",
+      "carrytest:unconditionalbase-block"
     ]
   },
   "CarryOptions": {

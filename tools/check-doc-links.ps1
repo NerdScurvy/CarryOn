@@ -10,10 +10,11 @@ Write-Host "check-doc-links: scanning $RepoRoot"
 $excludeDirs = @('bin', 'obj', 'node_modules', 'release', '.git', '.opencode')
 
 # Sibling-checkout paths. These name PUBLIC repos (CarryOnLib, RackEmUp,
-# BarrelRackDemo, CarryEntityDemo) so they are not a confidentiality problem,
+# BarrelRackDemo, CarryEntityDemo, CarryOnTestFixtures) so they are not a
+# confidentiality problem,
 # but they do not resolve from a standalone clone of this repo. Reported
 # separately from genuinely broken links so the two are not confused.
-$siblingPattern = '\.\./(CarryOnLib|RackEmUp|BarrelRackDemo|CarryEntityDemo)/'
+$siblingPattern = '\.\./(CarryOnLib|RackEmUp|BarrelRackDemo|CarryEntityDemo|CarryOnTestFixtures)/'
 
 # Git-ignored local files (e.g. the machine-local AGENTS.md) are not repo
 # artifacts and are excluded: the scan set is what git considers part of the

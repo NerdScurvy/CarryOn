@@ -714,8 +714,8 @@ unreadable-adoption gate, both game-mode halves).
   carryable per block code, so the resolver's single-candidate early return
   takes every vanilla block. The disabled-primary merge defect and its
   fix are covered in the sibling example-mods project instead, by
-  `DisabledPrimaryMergeScenarios` – against the `CarryEntityDemo`
-  fixture `carriedemo:disabledbase-overlay-block` (a condition-disabled
+  `DisabledPrimaryMergeScenarios` – against the `CarryOnTestFixtures`
+  fixture `carrytest:disabledbase-overlay-block` (a condition-disabled
   non-override plus an unconditional `overrideExistingProperties` overlay — the
   composition of `conditional-only-block` and `overlaybase-block`). No control
   row is duplicated here, because a vanilla row could not reach the branch.
@@ -744,8 +744,8 @@ unreadable-adoption gate, both game-mode halves).
   `ConfigSyncMessage` (`carryability-sync.md` §1) is therefore documented and reasoned,
   not pinned by a row.
 - **A mod that puts a carryable on a multiblock dummy** — **closed by fixture** in
-  the ExampleMods suite. `CarryEntityDemo`'s
-  `resources/assets/carrieddemo/patches/multiblock-dummy-carryable.json` adds an
+  the ExampleMods suite. `CarryOnTestFixtures`'
+  `resources/assets/carrytest/patches/multiblock-dummy-carryable.json` adds an
   unconditional Hands carryable to the vanilla `game:blocktypes/multiblock` dummy
   family, and `MultiblockDummyCarryableGuardScenarios` drives the guard's controller
   resolution through the **production** `Actions.PickUpIntoHands` path on a
@@ -757,7 +757,7 @@ unreadable-adoption gate, both game-mode halves).
   fixture would depend on more new machinery being correct. **It must never be
   copied into a real mod.**
   - Why it is not staged here: `[AtlasMods]` is assembly-level, so staging
-    `CarryEntityDemo` into this suite would add its carryable content to every
+    `CarryOnTestFixtures` into this suite would add its carryable content to every
     class-world and perturb the content-pinning rows (this suite's own census row
     treats "which codes report carryable" as pinned content). Both suites sharing
     that world is why the main suite staying green is itself the evidence that the
@@ -783,7 +783,7 @@ unreadable-adoption gate, both game-mode halves).
    `game:blocktypes/multiblock` declares a single `type` state. Byte-identical from
    1.22.0 through 1.22.7, so long-standing rather than a regression.
    Pinned by `MultiblockRotationCodeScenarios` in the **ExampleMods** suite, which is
-   where `CarryEntityDemo`'s non-`monolithic` `multiblock-carrydemo` type is staged;
+    where `CarryOnTestFixtures`' non-`monolithic` `multiblock-carrydemo` type is staged;
    those rows are expected to fail once VS fixes the hard-code, and that failure is the
    intended signal. Triaged in
    the `2026-10-04-getrotatedblockcode-residual-triage` plan (internal tracker).

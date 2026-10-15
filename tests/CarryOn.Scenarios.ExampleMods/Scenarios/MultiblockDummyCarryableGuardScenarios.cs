@@ -29,7 +29,7 @@ namespace CarryOn.Scenarios.ExampleMods
     /// <b>Why it lives in the ExampleMods suite.</b> Making a vanilla dummy
     /// carryable means patching <c>game:blocktypes/multiblock</c>, which changes the
     /// managed carryability set of every class-world in the suite that stages
-    /// <c>CarryEntityDemo</c> and would perturb the main suite's content-pinning
+    /// <c>CarryOnTestFixtures</c> and would perturb the main suite's content-pinning
     /// rows. The main suite's own census row treats "which codes report carryable"
     /// as pinned content, so the fixture has to stay out of it. Staging is therefore
     /// what proves the other half of the story: the main suite's vanilla rows stay
@@ -37,7 +37,7 @@ namespace CarryOn.Scenarios.ExampleMods
     /// </para>
     /// <para>
     /// <b>Fixture, and why it is pathological.</b>
-    /// <c>CarryEntityDemo/resources/assets/carrieddemo/patches/multiblock-dummy-carryable.json</c>
+    /// <c>CarryOnTestFixtures/resources/assets/carrytest/patches/multiblock-dummy-carryable.json</c>
     /// adds an unconditional Hands carryable to every vanilla <c>multiblock</c>
     /// dummy. No real mod would ship that - it is deliberately broad, and it exists
     /// only so this class has a window to aim at. It must never be copied into a
@@ -80,7 +80,7 @@ namespace CarryOn.Scenarios.ExampleMods
         /// A dummy from the <i>other</i> registered family, which the patch must not
         /// touch. <c>game:blocktypes/multiblock</c> is vanilla's
         /// <c>monolithic</c> family; this code lives in
-        /// <c>CarryEntityDemo/assets/game/blocktypes/multiblock-carrydemo.json</c>
+        /// <c>CarryOnTestFixtures/assets/game/blocktypes/multiblock-carrydemo.json</c>
         /// (<c>WideMultiblockClaimScenarios</c>'s vehicle). It is the cross-family
         /// leak guard: the patch keys on one blocktype file, so the other must stay
         /// non-carryable or the fixture would be perturbing more than it claims.
@@ -88,7 +88,7 @@ namespace CarryOn.Scenarios.ExampleMods
         private const string CarryDemoDummy = "game:multiblock-carrydemo-p1-0-0";
 
         private const string FixturePatch =
-            "CarryEntityDemo/resources/assets/carrieddemo/patches/multiblock-dummy-carryable.json";
+            "CarryOnTestFixtures/resources/assets/carrytest/patches/multiblock-dummy-carryable.json";
 
         /// <summary>
         /// Places <c>game:trunk-south</c> and pins the two facts every row here
