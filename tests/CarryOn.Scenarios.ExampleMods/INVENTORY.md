@@ -3,12 +3,12 @@
 
 ## Totals
 
-47 tests across 16 classes: 16 Atlas-boot classes, 0 plain test classes.
+49 tests across 16 classes: 16 Atlas-boot classes, 0 plain test classes.
 No non-test classes.
 
 ## Annotation coverage
 
-Rows: 47/47 with `summary`, 47/47 with `pins`, 47/47 with `role`.
+Rows: 49/49 with `summary`, 49/49 with `pins`, 49/49 with `role`.
 Classes: 16/16 with `area`, 16/16 with `summary`.
 
 ## Class list
@@ -27,7 +27,7 @@ Classes: 16/16 with `area`, 16/16 with `summary`.
 | MultiblockRotationCodeScenarios | Example mods | 2 | Atlas | Characterisation rows pinning an engine bug: the rotated block code is rebuilt from a hard-coded monolithic type segment, so a non-monolithic dummy family rotates into the vanilla family. | - |
 | OverlayPatchPriorityWarningScenarios | Example mods | 1 | Atlas | An overlay that omits patchPriority must warn exactly once per recondition, while an overlay declaring an explicit zero stays silent, and the warning never changes resolution. | fixtures/OverlayReconditionConfig |
 | OverlayReconditionScenarios | Example mods | 2 | Atlas | Overlay merge across a recondition: RackEmUp's overlay properties merged into the mold rack's base must survive one or more signature-dirty reloads. | fixtures/OverlayReconditionConfig |
-| RackEmUpScenarios | Example mods | 5 | Atlas | RackEmUp end-to-end rows: drive the real put/take handlers against a placed vanilla mold rack and assert the slot and inventory truth plus the client-visible transfer toasts. | fixtures/ModConfig |
+| RackEmUpScenarios | Example mods | 7 | Atlas | RackEmUp end-to-end rows: drive the real put/take handlers against a placed vanilla mold rack and assert the slot and inventory truth plus the client-visible transfer toasts. | fixtures/ModConfig |
 | RemoveBasePriorityCarveOutScenarios | Example mods | 2 | Atlas | Priority carve-out controls: the base filter only ever removes a priority-0 base, so a matched block whose surviving carryable has positive priority must stay carryable. | fixtures/RemoveBaseSymmetryConfig |
 | RemoveBaseShapeScenarios | Example mods | 4 | Atlas | Shape matrix for the base filter: each row measures the unmatched distribution, then re-applies the filter and asserts the matched pass empties both arrays, with the last row proving in-session reversibility. | fixtures/RemoveBaseSymmetryConfig |
 | WideMultiblockClaimScenarios | Example mods | 4 | Atlas | Claim-straddle rows on a 4-long multiblock whose configured footprint leaves the old radius scan: pickup must walk the real footprint so no in-claim dummy or its sign is carried off. | fixtures/WideMultiblockConfig |
@@ -201,7 +201,7 @@ Fixture: fixtures/OverlayReconditionConfig
   A merged run must leave the baseline's captured JSON byte-identical and merge onto a fresh mount rather than a baseline-owned instance, so the overlay is a faithful merge and not a second application.
   pins: The resolver's merge target is a mount created for the run, never a baseline-owned instance.
 
-### RackEmUpScenarios - Example mods, Atlas, 5 row(s)
+### RackEmUpScenarios - Example mods, Atlas, 7 row(s)
 
 Fixture: fixtures/ModConfig
 
@@ -221,6 +221,18 @@ Fixture: fixtures/ModConfig
   A carried anvil mold, the non-moldrackable tooltype, is rejected with the incompatibility failure code and toast, keeping the carry and leaving the empty slot empty.
   pins: The incompatibility rejection is keyed on the vanilla moldrackable attribute and reports its own failure code.
   decision: 18
+- ``PutShatteredMold_RejectsWithShatteredCode_KeepsCarry`` — [contract, red-first]
+  A carried mold seeded with shattered=true on its stack attributes is rejected with the shattered failure code and toast, keeping the carry and leaving the empty slot empty.
+  pins: The shattered guard validates the carried stack's attributes, the data source that actually carries mold state, and reports its own failure code.
+  evidence: Failed before the fix, where the guard read the always-null carried block-entity tree, so the shattered mold was accepted with no toast.
+  decision: 18
+  caveat: The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.
+- ``PutPartiallyPouredMold_RejectsWithNonemptyCode_KeepsCarry`` — [contract, red-first]
+  A carried mold seeded with fillLevel>0 on its stack attributes is rejected with the non-empty failure code and toast, keeping the carry and leaving the empty slot empty.
+  pins: The non-empty guard validates the carried stack's attributes, the data source that actually carries mold state, and reports its own failure code.
+  evidence: Failed before the fix, where the guard read the always-null carried block-entity tree, so the partially poured mold was accepted with no toast.
+  decision: 18
+  caveat: The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.
 - ``TakeFromEmptySlot_RejectsSilently_HandsStayEmpty`` — [contract]
   Taking from an empty rack slot answers the default failure code, which sends no toast: the hands stay empty, the slot stays empty, and no IngameError reaches the client.
   pins: The silent empty-slot take: the default failure code is deliberately not toasted.

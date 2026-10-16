@@ -6,6 +6,7 @@ using CarryOn.API.Common.Models;
 using CarryOn.Common.Network;
 using CarryOn.Scenarios;
 using Vintagestory.API.Common;
+using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.GameContent;
 using Xunit;
@@ -189,6 +190,102 @@ namespace CarryOn.Scenarios.ExampleMods
                 "A rejected put must keep the carry");
             Assert.True(rackEntity.Inventory[RackSlot].Empty,
                 "The empty slot must stay empty on an incompatible put");
+        }
+
+        /// <summary>
+        /// A carried mold whose stack attributes report shattered=true (the vanilla
+        /// state that lives on ItemStack.Attributes, not on the carried block-entity
+        /// tree) is rejected with the mod's shattered failure code and the client-visible
+        /// toast, keeps the carry, and leaves the empty rack slot empty.
+        /// </summary>
+        [Trait("summary", "A carried mold seeded with shattered=true on its stack attributes is rejected with the shattered failure code and toast, keeping the carry and leaving the empty slot empty.")]
+        [Trait("pins", "The shattered guard validates the carried stack's attributes, the data source that actually carries mold state, and reports its own failure code.")]
+        [Trait("role", "contract")]
+        [Trait("redfirst", "true")]
+        [Trait("evidence", "Failed before the fix, where the guard read the always-null carried block-entity tree, so the shattered mold was accepted with no toast.")]
+        [Trait("decision", "18")]
+        [Trait("caveat", "The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task PutShatteredMold_RejectsWithShatteredCode_KeepsCarry()
+        {
+            var rackEntity = PlaceMoldRack();
+            var mold = ResolveToolMold("pickaxe");
+
+            BlockPos moldPos = World.Spawn.Offset(4, 1, 0);
+            World.SetBlock(mold.Code!.ToString(), moldPos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            var carried = Actions.PickUpIntoHands(player.Entity, moldPos, out var pickupFailure);
+            Assert.True(carried != null, $"Mold pickup failed: {pickupFailure}");
+
+            carried!.ItemStack.Attributes ??= new TreeAttribute();
+            carried.ItemStack.Attributes.SetBool("shattered", true);
+            Carry.SetCarried(player.Entity, carried);
+
+            Assert.True(
+                Carry.GetCarried(player.Entity, CarrySlot.Hands)?.ItemStack?.Attributes?.GetAsBool("shattered", false) == true,
+                "The shattered seed did not survive the carry round trip");
+
+            player.Client.Clear();
+            HandlerInvoke.Put(Mod, player.Player, new PutMessage(rackEntity.Pos, RackSlot));
+
+            var wire = VanillaClientWire.Tap(player);
+            Assert.NotEmpty(wire.ErrorsWithCode("rackemup:mold-rack-transfer-shattered"));
+
+            Assert.True(Carry.IsCarrySlotOccupied(player.Entity, CarrySlot.Hands),
+                "A rejected put must keep the carry");
+            Assert.True(rackEntity.Inventory[RackSlot].Empty,
+                "The empty slot must stay empty on a shattered-mold put");
+        }
+
+        /// <summary>
+        /// A carried mold whose stack attributes report fillLevel &gt; 0 (a partially
+        /// poured mold, state that lives on ItemStack.Attributes, not on the carried
+        /// block-entity tree) is rejected with the mod's non-empty failure code and the
+        /// client-visible toast, keeps the carry, and leaves the empty rack slot empty.
+        /// </summary>
+        [Trait("summary", "A carried mold seeded with fillLevel>0 on its stack attributes is rejected with the non-empty failure code and toast, keeping the carry and leaving the empty slot empty.")]
+        [Trait("pins", "The non-empty guard validates the carried stack's attributes, the data source that actually carries mold state, and reports its own failure code.")]
+        [Trait("role", "contract")]
+        [Trait("redfirst", "true")]
+        [Trait("evidence", "Failed before the fix, where the guard read the always-null carried block-entity tree, so the partially poured mold was accepted with no toast.")]
+        [Trait("decision", "18")]
+        [Trait("caveat", "The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task PutPartiallyPouredMold_RejectsWithNonemptyCode_KeepsCarry()
+        {
+            var rackEntity = PlaceMoldRack();
+            var mold = ResolveToolMold("pickaxe");
+
+            BlockPos moldPos = World.Spawn.Offset(4, 1, 0);
+            World.SetBlock(mold.Code!.ToString(), moldPos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            var carried = Actions.PickUpIntoHands(player.Entity, moldPos, out var pickupFailure);
+            Assert.True(carried != null, $"Mold pickup failed: {pickupFailure}");
+
+            carried!.ItemStack.Attributes ??= new TreeAttribute();
+            carried.ItemStack.Attributes.SetInt("fillLevel", 3);
+            Carry.SetCarried(player.Entity, carried);
+
+            Assert.True(
+                Carry.GetCarried(player.Entity, CarrySlot.Hands)?.ItemStack?.Attributes?.GetAsInt("fillLevel", -1) > 0,
+                "The fillLevel seed did not survive the carry round trip");
+
+            player.Client.Clear();
+            HandlerInvoke.Put(Mod, player.Player, new PutMessage(rackEntity.Pos, RackSlot));
+
+            var wire = VanillaClientWire.Tap(player);
+            Assert.NotEmpty(wire.ErrorsWithCode("rackemup:mold-rack-transfer-nonempty"));
+
+            Assert.True(Carry.IsCarrySlotOccupied(player.Entity, CarrySlot.Hands),
+                "A rejected put must keep the carry");
+            Assert.True(rackEntity.Inventory[RackSlot].Empty,
+                "The empty slot must stay empty on a non-empty-mold put");
         }
 
         /// <summary>
