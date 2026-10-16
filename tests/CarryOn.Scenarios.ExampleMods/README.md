@@ -173,19 +173,24 @@ Remove-Item "bin\Release\net10.0\Vintagestory*" -Recurse -Force
   example implementor and stays unpinned (see the main suite's README).
 - The client mirror is not assertable here: the Atlas harness boots a
   server only, so the client handlers (`OnCarryabilityStateSync`,
-  `SyncCarryabilityBehavior`) never run. Phase 3 landed the client-side fix as
-  code + reasoning: the sync now removes only what the client owns — its
-  earlier snapshot mirrors (by reference) plus the engine-loaded conditional
-  behaviors (by the same predicate the server's deferred strip uses) — never
-  type-wide, so an unconditional base survives client-side reconciliation too,
-  and a snapshot whose surviving behavior is unconditional mounts nothing (the
-  engine base already provides it; the client runs no resolver to collapse
-  duplicates). Residuals, by protocol design: the snapshot expresses only the
-  conditional per-kind state, so a config-**excluded** coexistence block's
-  unconditional base (removed server-side by the intentional type-wide
-  exclusion pass) can linger client-side until reconnect, and the skip-mount
-  assumes client/server assets match. The server-side coexistence pinned by
-  – (plus the green control rows) remains the assertable contract.
+  `SyncCarryabilityBehavior`) never run. The client-side fix therefore lands as
+  code + reasoning: an **entry-covered** kind — one the snapshot names a code and
+  kind for — is reconciled to the snapshot *exactly*. Every same-kind behavior,
+  conditional or unconditional, is removed, then exactly one mirror is mounted
+  from the entry's JSON (a `null` entry leaves the kind removed). This is the
+  type-wide sweep: the engine join payload is boot-era, so a mid-session
+  recondition that changes which shape survives (a conditional merge replaced by
+  an unconditional overlay, or the reverse) would otherwise leave the stale
+  engine copy mounted, and the client runs no resolver to collapse a duplicate.
+  A code that **left** the managed set stays predicate-scoped — its mirrors by
+  reference plus the engine conditionals by `IsConditionalBehavior` — so an
+  unconditional sibling the server may still hold is never deleted. Residual, by
+  protocol design: the snapshot is the only expressible surface, so a code absent
+  from it is left as found until reconnect. The server-side coexistence contract,
+  the green control rows, and the
+  `FlipBaseCondition_SurvivorKindTracksCondition` row (which pins the conditional
+  → unconditional survivor flip that drives the client reconcile) remain the
+  assertable contract.
 - The foodshelves staging depends on the dev data root's zip; a CI recipe
   (pinned foodshelves version) is a separate follow-up, same as the main
   suite's Linux `vs_server` CI gap.

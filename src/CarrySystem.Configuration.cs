@@ -406,15 +406,17 @@ namespace CarryOn
 
         /// <summary>
         /// Sets one managed code's behavior of <paramref name="kind"/> to exactly the
-        /// snapshot state. The client-owned mirrors of that kind and the engine-loaded
-        /// conditional behaviors of that kind are removed (by reference / by the same
-        /// predicate the server's deferred strip uses - never by runtime type, so an
-        /// unconditional sibling survives), then a fresh mirror is mounted from the
-        /// post-condition properties JSON. A snapshot whose surviving behavior is
-        /// unconditional (an unconditional base won the server's resolver, or a
-        /// slot-conditional's slots are all stripped) mounts nothing: the engine-loaded
-        /// behavior already provides that state, and a second copy would never be
-        /// collapsed (the client runs no multiple-behavior resolver).
+        /// snapshot state. Every behavior of that kind on the block is removed first -
+        /// the client's earlier snapshot mirrors (by reference) and any engine-loaded
+        /// behavior, conditional or unconditional - then a fresh mirror is mounted from
+        /// the post-condition properties JSON. A null-JSON entry leaves the kind removed.
+        /// <para>Removal is deliberately not scoped to the conditional predicate here:
+        /// the engine join payload is a boot-era snapshot, so a mid-session recondition
+        /// that changes the survivor's shape (a conditional merge replaced by an
+        /// unconditional overlay, or the reverse) leaves the engine copy stale. The
+        /// snapshot is authoritative for every code it covers, so the kind is reconciled
+        /// to it exactly - which also means the mount can never duplicate a survivor
+        /// (the client runs no multiple-behavior resolver).</para>
         /// <para>A malformed properties payload throws out of here into
         /// <see cref="TryApplyEntry"/>, which logs it with the entry's (code, kind) and
         /// continues - so one bad entry costs that entry, not the snapshot.</para>
@@ -423,7 +425,7 @@ namespace CarryOn
         {
             if (kind != BlockBehaviorCarryable.Name && kind != BlockBehaviorCarryableInteract.Name) return;
 
-            RemoveSyncedBehaviorsOfKind(block, code, kind);
+            RemoveSyncedBehaviorsOfKind(block, code, kind, allOfKind: true);
 
             if (string.IsNullOrEmpty(propertiesJson)) return;
 
@@ -436,8 +438,6 @@ namespace CarryOn
             // here would either lose that context or log it twice.
             behavior.Initialize(new JsonObject(JToken.Parse(propertiesJson)));
 
-            if (!BehavioralConditioning.IsConditionalBehavior(behavior)) return;
-
             block.BlockBehaviors = block.BlockBehaviors.Append(behavior).ToArray();
             block.CollectibleBehaviors = block.CollectibleBehaviors.Append(behavior).ToArray();
             TrackOwnedMirror(code, kind, behavior);
@@ -447,39 +447,44 @@ namespace CarryOn
         /// Removes every client-owned carryability artifact of a code that left the
         /// managed set: its snapshot mirrors (both kinds, by reference) and the
         /// engine-loaded conditional behaviors (the server no longer conditions this code,
-        /// so raw conditionals are stale the same way). Unconditional siblings survive.
+        /// so raw conditionals are stale the same way). This is the path that must stay
+        /// conditional-scoped: the snapshot is silent about a code that left the managed
+        /// set, so an unconditional sibling the server may still hold is never removed.
         /// </summary>
         private void RemoveSyncedCarryabilityBehaviors(Block block, string code)
         {
-            RemoveSyncedBehaviorsOfKind(block, code, BlockBehaviorCarryable.Name);
-            RemoveSyncedBehaviorsOfKind(block, code, BlockBehaviorCarryableInteract.Name);
+            RemoveSyncedBehaviorsOfKind(block, code, BlockBehaviorCarryable.Name, allOfKind: false);
+            RemoveSyncedBehaviorsOfKind(block, code, BlockBehaviorCarryableInteract.Name, allOfKind: false);
         }
 
         /// <summary>
         /// Removes, for one managed code and kind, the client's earlier snapshot mirrors
-        /// (by reference) and the engine-loaded conditional behaviors of that kind (by
-        /// <see cref="BehavioralConditioning.IsConditionalBehavior"/> - the client never
-        /// runs the server's conditioning, so raw conditionals are present until this sync
-        /// reconciles them). Never an unconditional sibling of the same kind.
+        /// (by reference) and - when <paramref name="allOfKind"/> is true - every
+        /// engine-loaded behavior of that kind, so an entry-covered kind reconciles
+        /// exactly to the snapshot even when a recondition changed the survivor's shape.
+        /// When <paramref name="allOfKind"/> is false only the engine-loaded conditional
+        /// behaviors are removed (by <see cref="BehavioralConditioning.IsConditionalBehavior"/>),
+        /// which is what the shrink path needs: the snapshot is silent about a code that
+        /// left the managed set, so an unconditional sibling of the same kind survives.
         /// </summary>
-        private void RemoveSyncedBehaviorsOfKind(Block block, string code, string kind)
+        private void RemoveSyncedBehaviorsOfKind(Block block, string code, string kind, bool allOfKind)
         {
             var kindType = kind == BlockBehaviorCarryable.Name
                 ? typeof(BlockBehaviorCarryable)
                 : typeof(BlockBehaviorCarryableInteract);
             var owned = OwnedMirrors(code, kind);
 
-            block.BlockBehaviors = RemoveSyncedBehaviors(block.BlockBehaviors, kindType, owned);
-            block.CollectibleBehaviors = RemoveSyncedBehaviors(block.CollectibleBehaviors, kindType, owned);
+            block.BlockBehaviors = RemoveSyncedBehaviors(block.BlockBehaviors, kindType, owned, allOfKind);
+            block.CollectibleBehaviors = RemoveSyncedBehaviors(block.CollectibleBehaviors, kindType, owned, allOfKind);
             owned?.Clear();
         }
 
-        private static T[] RemoveSyncedBehaviors<T>(T[] behaviors, Type kindType, List<BlockBehavior>? owned)
+        private static T[] RemoveSyncedBehaviors<T>(T[] behaviors, Type kindType, List<BlockBehavior>? owned, bool allOfKind)
             where T : CollectibleBehavior
         {
             var list = behaviors.ToList();
             list.RemoveAll(b => kindType.IsInstanceOfType(b)
-                && BehavioralConditioning.IsConditionalBehavior((BlockBehavior)(object)b));
+                && (allOfKind || BehavioralConditioning.IsConditionalBehavior((BlockBehavior)(object)b)));
             if (owned != null)
             {
                 foreach (var mirror in owned)
