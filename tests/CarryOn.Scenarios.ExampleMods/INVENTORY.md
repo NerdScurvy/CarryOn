@@ -221,16 +221,14 @@ Fixture: fixtures/ModConfig
   A carried anvil mold, the non-moldrackable tooltype, is rejected with the incompatibility failure code and toast, keeping the carry and leaving the empty slot empty.
   pins: The incompatibility rejection is keyed on the vanilla moldrackable attribute and reports its own failure code.
   decision: 18
-- ``PutShatteredMold_RejectsWithShatteredCode_KeepsCarry`` — [contract, red-first]
-  A carried mold seeded with shattered=true on its stack attributes is rejected with the shattered failure code and toast, keeping the carry and leaving the empty slot empty.
-  pins: The shattered guard validates the carried stack's attributes, the data source that actually carries mold state, and reports its own failure code.
-  evidence: Failed before the fix, where the guard read the always-null carried block-entity tree, so the shattered mold was accepted with no toast.
+- ``PutShatteredMold_RejectsWithShatteredCode_KeepsCarry`` — [contract]
+  A carried mold whose ToolMold block-entity tree reports shattered=true is rejected with the shattered failure code and toast, keeping the carry and leaving the empty slot empty.
+  pins: The shattered guard validates the carried mold's block-entity tree - the real source of mold state - and reports its own failure code.
   decision: 18
   caveat: The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.
-- ``PutPartiallyPouredMold_RejectsWithNonemptyCode_KeepsCarry`` — [contract, red-first]
-  A carried mold seeded with fillLevel>0 on its stack attributes is rejected with the non-empty failure code and toast, keeping the carry and leaving the empty slot empty.
-  pins: The non-empty guard validates the carried stack's attributes, the data source that actually carries mold state, and reports its own failure code.
-  evidence: Failed before the fix, where the guard read the always-null carried block-entity tree, so the partially poured mold was accepted with no toast.
+- ``PutPartiallyPouredMold_RejectsWithNonemptyCode_KeepsCarry`` — [contract]
+  A carried mold whose ToolMold block-entity tree reports fillLevel>0 is rejected with the non-empty failure code and toast, keeping the carry and leaving the empty slot empty.
+  pins: The non-empty guard validates the carried mold's block-entity tree - the real source of mold state - and reports its own failure code.
   decision: 18
   caveat: The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.
 - ``TakeFromEmptySlot_RejectsSilently_HandsStayEmpty`` — [contract]

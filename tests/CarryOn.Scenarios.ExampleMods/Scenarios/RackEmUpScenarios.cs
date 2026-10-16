@@ -6,7 +6,6 @@ using CarryOn.API.Common.Models;
 using CarryOn.Common.Network;
 using CarryOn.Scenarios;
 using Vintagestory.API.Common;
-using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.GameContent;
 using Xunit;
@@ -193,16 +192,14 @@ namespace CarryOn.Scenarios.ExampleMods
         }
 
         /// <summary>
-        /// A carried mold whose stack attributes report shattered=true (the vanilla
-        /// state that lives on ItemStack.Attributes, not on the carried block-entity
-        /// tree) is rejected with the mod's shattered failure code and the client-visible
-        /// toast, keeps the carry, and leaves the empty rack slot empty.
+        /// A carried mold whose ToolMold block-entity tree reports shattered=true (the
+        /// vanilla state molds actually carry, captured on world pickup) is rejected
+        /// with the mod's shattered failure code and the client-visible toast, keeps the
+        /// carry, and leaves the empty rack slot empty.
         /// </summary>
-        [Trait("summary", "A carried mold seeded with shattered=true on its stack attributes is rejected with the shattered failure code and toast, keeping the carry and leaving the empty slot empty.")]
-        [Trait("pins", "The shattered guard validates the carried stack's attributes, the data source that actually carries mold state, and reports its own failure code.")]
+        [Trait("summary", "A carried mold whose ToolMold block-entity tree reports shattered=true is rejected with the shattered failure code and toast, keeping the carry and leaving the empty slot empty.")]
+        [Trait("pins", "The shattered guard validates the carried mold's block-entity tree - the real source of mold state - and reports its own failure code.")]
         [Trait("role", "contract")]
-        [Trait("redfirst", "true")]
-        [Trait("evidence", "Failed before the fix, where the guard read the always-null carried block-entity tree, so the shattered mold was accepted with no toast.")]
         [Trait("decision", "18")]
         [Trait("caveat", "The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.")]
         [AtlasScenario(RollbackWorld = true)]
@@ -220,12 +217,14 @@ namespace CarryOn.Scenarios.ExampleMods
             var carried = Actions.PickUpIntoHands(player.Entity, moldPos, out var pickupFailure);
             Assert.True(carried != null, $"Mold pickup failed: {pickupFailure}");
 
-            carried!.ItemStack.Attributes ??= new TreeAttribute();
-            carried.ItemStack.Attributes.SetBool("shattered", true);
+            Assert.True(carried!.BlockEntityData != null,
+                "A world-picked mold must capture its ToolMold block-entity tree");
+
+            carried.BlockEntityData!.SetBool("shattered", true);
             Carry.SetCarried(player.Entity, carried);
 
             Assert.True(
-                Carry.GetCarried(player.Entity, CarrySlot.Hands)?.ItemStack?.Attributes?.GetAsBool("shattered", false) == true,
+                Carry.GetCarried(player.Entity, CarrySlot.Hands)?.BlockEntityData?.GetAsBool("shattered", false) == true,
                 "The shattered seed did not survive the carry round trip");
 
             player.Client.Clear();
@@ -241,16 +240,14 @@ namespace CarryOn.Scenarios.ExampleMods
         }
 
         /// <summary>
-        /// A carried mold whose stack attributes report fillLevel &gt; 0 (a partially
-        /// poured mold, state that lives on ItemStack.Attributes, not on the carried
-        /// block-entity tree) is rejected with the mod's non-empty failure code and the
-        /// client-visible toast, keeps the carry, and leaves the empty rack slot empty.
+        /// A carried mold whose ToolMold block-entity tree reports fillLevel &gt; 0 (a
+        /// partially poured mold, state molds actually carry, captured on world pickup)
+        /// is rejected with the mod's non-empty failure code and the client-visible
+        /// toast, keeps the carry, and leaves the empty rack slot empty.
         /// </summary>
-        [Trait("summary", "A carried mold seeded with fillLevel>0 on its stack attributes is rejected with the non-empty failure code and toast, keeping the carry and leaving the empty slot empty.")]
-        [Trait("pins", "The non-empty guard validates the carried stack's attributes, the data source that actually carries mold state, and reports its own failure code.")]
+        [Trait("summary", "A carried mold whose ToolMold block-entity tree reports fillLevel>0 is rejected with the non-empty failure code and toast, keeping the carry and leaving the empty slot empty.")]
+        [Trait("pins", "The non-empty guard validates the carried mold's block-entity tree - the real source of mold state - and reports its own failure code.")]
         [Trait("role", "contract")]
-        [Trait("redfirst", "true")]
-        [Trait("evidence", "Failed before the fix, where the guard read the always-null carried block-entity tree, so the partially poured mold was accepted with no toast.")]
         [Trait("decision", "18")]
         [Trait("caveat", "The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.")]
         [AtlasScenario(RollbackWorld = true)]
@@ -268,12 +265,14 @@ namespace CarryOn.Scenarios.ExampleMods
             var carried = Actions.PickUpIntoHands(player.Entity, moldPos, out var pickupFailure);
             Assert.True(carried != null, $"Mold pickup failed: {pickupFailure}");
 
-            carried!.ItemStack.Attributes ??= new TreeAttribute();
-            carried.ItemStack.Attributes.SetInt("fillLevel", 3);
+            Assert.True(carried!.BlockEntityData != null,
+                "A world-picked mold must capture its ToolMold block-entity tree");
+
+            carried.BlockEntityData!.SetInt("fillLevel", 3);
             Carry.SetCarried(player.Entity, carried);
 
             Assert.True(
-                Carry.GetCarried(player.Entity, CarrySlot.Hands)?.ItemStack?.Attributes?.GetAsInt("fillLevel", -1) > 0,
+                Carry.GetCarried(player.Entity, CarrySlot.Hands)?.BlockEntityData?.GetAsInt("fillLevel", -1) > 0,
                 "The fillLevel seed did not survive the carry round trip");
 
             player.Client.Clear();
