@@ -12,6 +12,13 @@ A focused bug-fix release candidate on top of v2.0.0-rc.1. Requires Vintage Stor
 1.0.0-rc.1 (unchanged by this release), so it is a drop-in upgrade from rc.1 with
 no config or JSON changes. Back up worlds before updating.
 
+### Added
+
+- `/carryon-reconcile [all]` — a server command (privilege `controlserver`) that
+  reconciles each player's carry walk-speed/hunger penalties with what they are
+  actually carrying. With no argument it reconciles the invoking player; `all`
+  reconciles every online player.
+
 ### Fixed
 
 - **A live config recondition no longer breaks carry on a block whose surviving
@@ -30,8 +37,9 @@ no config or JSON changes. Back up worlds before updating.
   removed outside the normal remove path (an interrupted remove or a wholesale
   clear of the carried data) no longer lingers as a phantom movement or hunger
   penalty. Because the non-persistent `walkspeed` entry is stripped at save, a
-  carry's walk penalty is also now restored on the next live sweep or at join
-  instead of waiting for a rejoin. Re-apply is per-entry and idempotent, and only
+  carry's walk penalty is also restored at join instead of waiting for a rejoin.
+  The reconcile runs at player join, after a live behavioral recondition, and on
+  demand via `/carryon-reconcile`; re-apply is per-entry and idempotent, and only
   `carryon:<slot>` keys are read or written, so another mod's `walkspeed`
   modifiers are untouched.
 
