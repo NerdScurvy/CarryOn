@@ -69,10 +69,16 @@ namespace CarryOn.Common.Handlers.CarryHandlers
         /// <summary>
         /// Reconciles the slot-scoped carry walk/hunger stats for every online player. This is the
         /// event-driven replacement for the retired periodic sweep: it is invoked when a live
-        /// behavioral recondition changes carryable availability (and, in a later phase, by the
-        /// on-demand <c>/carryon-reconcile</c> command), so no per-tick poll is needed.
+        /// behavioral recondition changes carryable availability, and by the on-demand
+        /// <c>/carryon-reconcile</c> command, so no per-tick poll is needed.
         /// </summary>
         internal void ReconcileAllPlayers() => serverHandler?.ReconcileAllPlayers();
+
+        /// <summary>
+        /// Reconciles the slot-scoped carry walk/hunger stats for a single player (the
+        /// <c>/carryon-reconcile</c> command path).
+        /// </summary>
+        internal void ReconcilePlayer(IServerPlayer player) => serverHandler?.ReconcilePlayer(player);
 
         public void Dispose()
         {

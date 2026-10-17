@@ -1,14 +1,17 @@
+using System;
 using System.Linq;
+using CarryOn.Common.Handlers.CarryHandlers;
 using CarryOn.Common.Logic;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 
 namespace CarryOn.Server.Logic
 {
-    public class ServerCommands(ICoreServerAPI api, CarryOnConfigService configService)
+    public class ServerCommands(ICoreServerAPI api, CarryOnConfigService configService, CarryHandler carryHandler)
     {
         private readonly ICoreServerAPI api = api;
         private readonly CarryOnConfigService configService = configService;
+        private readonly CarryHandler carryHandler = carryHandler;
 
         private const float DefaultRecoverRadius = 15;
 
@@ -40,6 +43,29 @@ namespace CarryOn.Server.Logic
                     var origin = player?.Pos?.XYZ;
                     var ownerUid = args.Caller?.Player?.PlayerUID;
                     return TextCommandResult.Success(recovery.Sweep(origin, radius, ownerUid, origin));
+                });
+
+            api.ChatCommands
+                .Create("carryon-reconcile")
+                .WithDescription("Reconcile slot-scoped carry walk/hunger penalties with what each player is actually carrying, clearing a penalty left behind by a carry removed outside the normal path. Usage: /carryon-reconcile [all]; 'all' reconciles every online player")
+                .RequiresPrivilege(Privilege.controlserver)
+                .WithArgs(api.ChatCommands.Parsers.OptionalWord("scope"))
+                .HandleWith(args =>
+                {
+                    var scope = args[0] as string;
+                    if (string.Equals(scope, "all", StringComparison.OrdinalIgnoreCase))
+                    {
+                        carryHandler.ReconcileAllPlayers();
+                        return TextCommandResult.Success("CarryOn: reconciled carry penalties for every online player.");
+                    }
+
+                    if (args.Caller?.Player is not IServerPlayer player)
+                    {
+                        return TextCommandResult.Error("Run this command in-game, or pass 'all' to reconcile every online player.");
+                    }
+
+                    carryHandler.ReconcilePlayer(player);
+                    return TextCommandResult.Success("CarryOn: reconciled your carry penalties.");
                 });
         }
 
