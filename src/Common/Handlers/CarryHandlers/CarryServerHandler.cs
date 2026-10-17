@@ -33,12 +33,6 @@ namespace CarryOn.Common.Handlers.CarryHandlers
         private const int WrittenCellsMaxCount = 64;
         private const int WrittenCellsMaxLeash = 12;
 
-        // How often the carry stat reconcile sweep runs, in milliseconds. Roughly ten game ticks
-        // at the default pacing: frequent enough that a stat orphan left by an interrupted remove
-        // or a load is cleared within a fraction of a second, while the per-player work stays a
-        // couple of cheap tree lookups when nothing is diverged.
-        internal const int StatReconcileIntervalMs = 330;
-
         internal CarryServerHandler(ICarryManager carryManager, IConfigProvider configProvider)
         {
             this.carryManager = carryManager;
@@ -629,7 +623,13 @@ namespace CarryOn.Common.Handlers.CarryHandlers
             reconcileCarryManager?.ReconcileCarriedStats(player.Entity);
         }
 
-        internal void OnServerGameTick(float dt)
+        /// <summary>
+        /// Reconciles the slot-scoped carry walk/hunger stats for every online player. This is the
+        /// event-driven replacement for the retired periodic sweep: it runs when a live behavioral
+        /// recondition changes carryable availability, and on demand from
+        /// <c>/carryon-reconcile</c>, so no per-tick poll is needed.
+        /// </summary>
+        internal void ReconcileAllPlayers()
         {
             var world = api?.World;
             if (world == null) return;
@@ -639,6 +639,13 @@ namespace CarryOn.Common.Handlers.CarryHandlers
                 if (player?.Entity != null)
                     reconcileCarryManager?.ReconcileCarriedStats(player.Entity);
             }
+        }
+
+        /// <summary>Reconciles the carry stats for a single player's entity (the command path).</summary>
+        internal void ReconcilePlayer(IServerPlayer player)
+        {
+            if (player?.Entity != null)
+                reconcileCarryManager?.ReconcileCarriedStats(player.Entity);
         }
 
         // ------------------------------

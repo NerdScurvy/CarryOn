@@ -20,8 +20,6 @@ namespace CarryOn.Common.Handlers.CarryHandlers
 
         private Vintagestory.API.Common.Func<IServerPlayer, ActiveSlotChangeEventArgs, EnumHandling>? serverBeforeActiveSlotChangedDelegate;
 
-        private long serverStatReconcileListenerId;
-
         public ICoreAPI Api => api ?? throw new InvalidOperationException("CarryHandler not initialized");
         public ICoreServerAPI? ServerApi => api as ICoreServerAPI;
 
@@ -66,14 +64,15 @@ namespace CarryOn.Common.Handlers.CarryHandlers
 
             this.serverBeforeActiveSlotChangedDelegate = (player, _) => serverHandler.OnBeforeActiveSlotChanged(player.Entity);
             serverEvent.BeforeActiveSlotChanged += this.serverBeforeActiveSlotChangedDelegate;
-
-            // Periodic carry stat reconcile sweep: enforces that a slot-scoped walk/hunger stat
-            // only exists while its carry does, clearing orphans an interrupted remove or a load
-            // can leave behind and restoring a walk entry the save path dropped.
-            this.serverStatReconcileListenerId = serverEvent.RegisterGameTickListener(
-                serverHandler.OnServerGameTick,
-                CarryServerHandler.StatReconcileIntervalMs);
         }
+
+        /// <summary>
+        /// Reconciles the slot-scoped carry walk/hunger stats for every online player. This is the
+        /// event-driven replacement for the retired periodic sweep: it is invoked when a live
+        /// behavioral recondition changes carryable availability (and, in a later phase, by the
+        /// on-demand <c>/carryon-reconcile</c> command), so no per-tick poll is needed.
+        /// </summary>
+        internal void ReconcileAllPlayers() => serverHandler?.ReconcileAllPlayers();
 
         public void Dispose()
         {
@@ -89,12 +88,6 @@ namespace CarryOn.Common.Handlers.CarryHandlers
             {
                 ServerApi.Event.BeforeActiveSlotChanged -= this.serverBeforeActiveSlotChangedDelegate;
                 this.serverBeforeActiveSlotChangedDelegate = null;
-            }
-
-            if (this.serverStatReconcileListenerId != 0)
-            {
-                ServerApi.Event.UnregisterGameTickListener(this.serverStatReconcileListenerId);
-                this.serverStatReconcileListenerId = 0;
             }
         }
     }

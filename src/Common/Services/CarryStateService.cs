@@ -239,18 +239,25 @@ namespace CarryOn.Common.Services
             ArgumentNullException.ThrowIfNull(entity);
             ArgumentNullException.ThrowIfNull(carriedBlock);
 
-            var slot = overrideSlot ?? carriedBlock.Slot;
-            var stack = carriedBlock.ItemStack;
-            if (stack == null) return;
-            var behavior = stack.Block.GetBehaviorOrDefault(BlockBehaviorCarryable.Default);
-            var slotSettings = behavior.Slots[slot];
+            try
+            {
+                var slot = overrideSlot ?? carriedBlock.Slot;
+                var stack = carriedBlock.ItemStack;
+                if (stack == null) return;
+                var behavior = stack.Block.GetBehaviorOrDefault(BlockBehaviorCarryable.Default);
+                var slotSettings = behavior.Slots[slot];
 
-            SerializeCarriedAttributes(entity, carriedBlock, slot);
+                SerializeCarriedAttributes(entity, carriedBlock, slot);
 
-            if (entity.Api.Side == EnumAppSide.Server && markDirty) TouchCarriedAttributes(entity);
+                if (entity.Api.Side == EnumAppSide.Server && markDirty) TouchCarriedAttributes(entity);
 
-            ApplySlotAnimation(entity, slot, slotSettings?.Animation);
-            ApplySlotEffects(entity, slot, slotSettings, stack, behavior);
+                ApplySlotAnimation(entity, slot, slotSettings?.Animation);
+                ApplySlotEffects(entity, slot, slotSettings, stack, behavior);
+            }
+            finally
+            {
+                ReconcileCarriedStatsIfServer(entity);
+            }
         }
 
         private void SerializeCarriedAttributes(Entity entity, CarriedBlock carriedBlock, CarrySlot slot)
@@ -363,35 +370,42 @@ namespace CarryOn.Common.Services
         {
             ArgumentNullException.ThrowIfNull(entity);
 
-            var slotAttribute = entity.WatchedAttributes.TryGet<ITreeAttribute>(
-                AttributeKeys.Watched.EntityCarried, slot.ToString());
-            var animation = slotAttribute?.GetString(AttrAnimation);
-            if (animation != null && slotAttribute != null)
+            try
             {
-                entity.StopAnimation(animation);
-                slotAttribute.RemoveAttribute(AttrAnimation);
-            }
+                var slotAttribute = entity.WatchedAttributes.TryGet<ITreeAttribute>(
+                    AttributeKeys.Watched.EntityCarried, slot.ToString());
+                var animation = slotAttribute?.GetString(AttrAnimation);
+                if (animation != null && slotAttribute != null)
+                {
+                    entity.StopAnimation(animation);
+                    slotAttribute.RemoveAttribute(AttrAnimation);
+                }
 
-            if (entity is EntityAgent agent)
+                if (entity is EntityAgent agent)
+                {
+                    agent.Stats.Remove(CarryCodes.Stats.WalkSpeed, GetCarryCode(slot.ToString()));
+                    agent.Stats.Remove(CarryCodes.Stats.HungerRate, GetCarryCode(slot.ToString()));
+                }
+
+                entity.WatchedAttributes.Remove(AttributeKeys.Watched.EntityCarried, slot.ToString());
+                if (markDirty) TouchCarriedAttributes(entity);
+                entity.Attributes.Remove(AttributeKeys.Watched.EntityCarried, slot.ToString());
+
+                // Restore hand locks when no carried block remains in the Hands slot.
+                // Only Hands locks hotbar slots, so this covers all lock/unlock transitions
+                // including desync recovery when the client and server state diverge.
+                if (entity is EntityAgent agentForLocks && GetCarried(entity, CarrySlot.Hands) == null)
+                {
+                    LockedItemSlot.Restore(agentForLocks.RightHandItemSlot);
+                    LockedItemSlot.Restore(agentForLocks.LeftHandItemSlot);
+                }
+
+                SendLockSlotsMessage(entity as EntityPlayer);
+            }
+            finally
             {
-                agent.Stats.Remove(CarryCodes.Stats.WalkSpeed, GetCarryCode(slot.ToString()));
-                agent.Stats.Remove(CarryCodes.Stats.HungerRate, GetCarryCode(slot.ToString()));
+                ReconcileCarriedStatsIfServer(entity);
             }
-
-            entity.WatchedAttributes.Remove(AttributeKeys.Watched.EntityCarried, slot.ToString());
-            if (markDirty) TouchCarriedAttributes(entity);
-            entity.Attributes.Remove(AttributeKeys.Watched.EntityCarried, slot.ToString());
-
-            // Restore hand locks when no carried block remains in the Hands slot.
-            // Only Hands locks hotbar slots, so this covers all lock/unlock transitions
-            // including desync recovery when the client and server state diverge.
-            if (entity is EntityAgent agentForLocks && GetCarried(entity, CarrySlot.Hands) == null)
-            {
-                LockedItemSlot.Restore(agentForLocks.RightHandItemSlot);
-                LockedItemSlot.Restore(agentForLocks.LeftHandItemSlot);
-            }
-
-            SendLockSlotsMessage(entity as EntityPlayer);
         }
 
         /// <summary>
@@ -408,69 +422,76 @@ namespace CarryOn.Common.Services
             ArgumentNullException.ThrowIfNull(entity);
             if (first == second) throw new ArgumentException("Slots can't be the same");
 
-            bool isServer = entity.Api.Side == EnumAppSide.Server;
-
-            var firstTree = SlotTree(entity, first);
-            var secondTree = SlotTree(entity, second);
-            if (firstTree == null && secondTree == null) return false;
-
-            var carriedFirst = firstTree == null ? null : ReadCarried(entity, first, firstTree, logFailure: false)?.Carried;
-            var carriedSecond = secondTree == null ? null : ReadCarried(entity, second, secondTree, logFailure: false)?.Carried;
-
-            bool firstUnreadable = firstTree != null && carriedFirst == null;
-            bool secondUnreadable = secondTree != null && carriedSecond == null;
-
-            // Both slots are present but cannot be deserialized: exchange the untouched raw trees
-            // verbatim, preserving stack + block entity data + attached children for later pickup.
-            if (firstUnreadable && secondUnreadable)
+            try
             {
-                SwapRawSlotTrees(entity, first, second);
-                if (isServer) TouchCarriedAttributes(entity);
-                SyncLocksAfterSwap(entity);
-                return true;
-            }
+                bool isServer = entity.Api.Side == EnumAppSide.Server;
 
-            // A readable carried block may only be moved into a slot its carryable behavior allows.
-            bool canSetFirst = carriedFirst == null
-                || carriedFirst.Block?.GetBehavior<BlockBehaviorCarryable>()?.Slots?[second] != null;
-            bool canSetSecond = carriedSecond == null
-                || carriedSecond.Block?.GetBehavior<BlockBehaviorCarryable>()?.Slots?[first] != null;
-            if (!canSetFirst || !canSetSecond) return false;
+                var firstTree = SlotTree(entity, first);
+                var secondTree = SlotTree(entity, second);
+                if (firstTree == null && secondTree == null) return false;
 
-            if (firstUnreadable || secondUnreadable)
-            {
-                // Mixed: move the unreadable raw tree verbatim, and re-home the readable carry via
-                // the normal remove/set path with slot effects for its destination slot.
-                if (firstUnreadable)
+                var carriedFirst = firstTree == null ? null : ReadCarried(entity, first, firstTree, logFailure: false)?.Carried;
+                var carriedSecond = secondTree == null ? null : ReadCarried(entity, second, secondTree, logFailure: false)?.Carried;
+
+                bool firstUnreadable = firstTree != null && carriedFirst == null;
+                bool secondUnreadable = secondTree != null && carriedSecond == null;
+
+                // Both slots are present but cannot be deserialized: exchange the untouched raw trees
+                // verbatim, preserving stack + block entity data + attached children for later pickup.
+                if (firstUnreadable && secondUnreadable)
                 {
-                    MoveRawSlotTree(entity, first, second);
-                    if (carriedSecond != null)
-                    {
-                        SetCarried(entity, carriedSecond, first, markDirty: false);
-                    }
-                }
-                else
-                {
-                    MoveRawSlotTree(entity, second, first);
-                    if (carriedFirst != null)
-                    {
-                        SetCarried(entity, carriedFirst, second, markDirty: false);
-                    }
+                    SwapRawSlotTrees(entity, first, second);
+                    if (isServer) TouchCarriedAttributes(entity);
+                    SyncLocksAfterSwap(entity);
+                    return true;
                 }
 
+                // A readable carried block may only be moved into a slot its carryable behavior allows.
+                bool canSetFirst = carriedFirst == null
+                    || carriedFirst.Block?.GetBehavior<BlockBehaviorCarryable>()?.Slots?[second] != null;
+                bool canSetSecond = carriedSecond == null
+                    || carriedSecond.Block?.GetBehavior<BlockBehaviorCarryable>()?.Slots?[first] != null;
+                if (!canSetFirst || !canSetSecond) return false;
+
+                if (firstUnreadable || secondUnreadable)
+                {
+                    // Mixed: move the unreadable raw tree verbatim, and re-home the readable carry via
+                    // the normal remove/set path with slot effects for its destination slot.
+                    if (firstUnreadable)
+                    {
+                        MoveRawSlotTree(entity, first, second);
+                        if (carriedSecond != null)
+                        {
+                            SetCarried(entity, carriedSecond, first, markDirty: false);
+                        }
+                    }
+                    else
+                    {
+                        MoveRawSlotTree(entity, second, first);
+                        if (carriedFirst != null)
+                        {
+                            SetCarried(entity, carriedFirst, second, markDirty: false);
+                        }
+                    }
+
+                    if (isServer) TouchCarriedAttributes(entity);
+                    SyncLocksAfterSwap(entity);
+                    return true;
+                }
+
+                RemoveCarried(entity, first, markDirty: false);
+                RemoveCarried(entity, second, markDirty: false);
+
+                if (carriedFirst != null) SetCarried(entity, carriedFirst, second, markDirty: false);
+                if (carriedSecond != null) SetCarried(entity, carriedSecond, first, markDirty: false);
+
                 if (isServer) TouchCarriedAttributes(entity);
-                SyncLocksAfterSwap(entity);
                 return true;
             }
-
-            RemoveCarried(entity, first, markDirty: false);
-            RemoveCarried(entity, second, markDirty: false);
-
-            if (carriedFirst != null) SetCarried(entity, carriedFirst, second, markDirty: false);
-            if (carriedSecond != null) SetCarried(entity, carriedSecond, first, markDirty: false);
-
-            if (isServer) TouchCarriedAttributes(entity);
-            return true;
+            finally
+            {
+                ReconcileCarriedStatsIfServer(entity);
+            }
         }
 
         /// <inheritdoc/>
@@ -478,37 +499,44 @@ namespace CarryOn.Common.Services
         {
             ArgumentNullException.ThrowIfNull(entity);
 
-            if (rawTree == null
-                || entity.Api.Side != EnumAppSide.Server
-                || IsCarrySlotOccupied(entity, slot))
+            try
             {
-                return false;
+                if (rawTree == null
+                    || entity.Api.Side != EnumAppSide.Server
+                    || IsCarrySlotOccupied(entity, slot))
+                {
+                    return false;
+                }
+
+                // The raw tree is adopted verbatim (no parse possible for an unreadable carry), so its
+                // original animation key and any slot stat modifiers are stale and must be cleared.
+                StopSlotAnimationAndStats(entity, slot);
+
+                var watchedRoot = entity.WatchedAttributes
+                    .TryGet<ITreeAttribute>(AttributeKeys.Watched.EntityCarried) ?? new TreeAttribute();
+                watchedRoot[slot.ToString()] = rawTree;
+                entity.WatchedAttributes[AttributeKeys.Watched.EntityCarried] = watchedRoot;
+
+                if (entity.Attributes.TryGet<ITreeAttribute>(AttributeKeys.Watched.EntityCarried) is { } legacyRoot)
+                {
+                    legacyRoot[slot.ToString()] = rawTree;
+                }
+
+                TouchCarriedAttributes(entity);
+
+                if (entity is EntityAgent agent && slot == CarrySlot.Hands)
+                {
+                    LockedItemSlot.Lock(agent.RightHandItemSlot);
+                    LockedItemSlot.Lock(agent.LeftHandItemSlot);
+                }
+
+                SendLockSlotsMessage(entity as EntityPlayer);
+                return true;
             }
-
-            // The raw tree is adopted verbatim (no parse possible for an unreadable carry), so its
-            // original animation key and any slot stat modifiers are stale and must be cleared.
-            StopSlotAnimationAndStats(entity, slot);
-
-            var watchedRoot = entity.WatchedAttributes
-                .TryGet<ITreeAttribute>(AttributeKeys.Watched.EntityCarried) ?? new TreeAttribute();
-            watchedRoot[slot.ToString()] = rawTree;
-            entity.WatchedAttributes[AttributeKeys.Watched.EntityCarried] = watchedRoot;
-
-            if (entity.Attributes.TryGet<ITreeAttribute>(AttributeKeys.Watched.EntityCarried) is { } legacyRoot)
+            finally
             {
-                legacyRoot[slot.ToString()] = rawTree;
+                ReconcileCarriedStatsIfServer(entity);
             }
-
-            TouchCarriedAttributes(entity);
-
-            if (entity is EntityAgent agent && slot == CarrySlot.Hands)
-            {
-                LockedItemSlot.Lock(agent.RightHandItemSlot);
-                LockedItemSlot.Lock(agent.LeftHandItemSlot);
-            }
-
-            SendLockSlotsMessage(entity as EntityPlayer);
-            return true;
         }
 
         private static ITreeAttribute? SlotTree(Entity entity, CarrySlot slot)
@@ -759,6 +787,18 @@ namespace CarryOn.Common.Services
         {
             agent.Stats.Remove(CarryCodes.Stats.WalkSpeed, GetCarryCode(slot.ToString()));
             agent.Stats.Remove(CarryCodes.Stats.HungerRate, GetCarryCode(slot.ToString()));
+        }
+
+        /// <summary>
+        /// Re-establishes the slot-stat/carry-tree invariant after a mutation, on the server only —
+        /// the same side the retired periodic sweep ran on. The reconcile is idempotent and takes
+        /// its fast path when the mutation left a consistent state, so a partial or bypassing
+        /// mutation self-heals without a per-tick poll.
+        /// </summary>
+        private void ReconcileCarriedStatsIfServer(Entity entity)
+        {
+            if (entity.World.Side != EnumAppSide.Server) return;
+            ReconcileCarriedStats(entity);
         }
 
         private const string WatchedStatsKey = "stats";

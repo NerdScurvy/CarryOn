@@ -28,6 +28,7 @@ namespace CarryOn
         private Action<CarryOnConfig>? onConfigChangedRegenerateReport;
         private Action<CarryOnConfig>? onConfigReloadedRegenerateReport;
         private Action<CarryOnConfig>? onBehavioralReconditionedBroadcast;
+        private Action<CarryOnConfig>? onBehavioralReconditionedReconcileStats;
 
         /// <summary>
         /// Managed block codes the client has applied via <see cref="CarryabilityStateMessage"/>
@@ -123,6 +124,7 @@ namespace CarryOn
                 };
             onConfigReloadedRegenerateReport = _ => carryableReportService?.Generate();
             onBehavioralReconditionedBroadcast = _ => RebuildAndBroadcastCarryabilitySnapshot();
+            onBehavioralReconditionedReconcileStats = _ => ReconcileCarryStatsAfterRecondition();
 
             ConfigService.OnConfigChanged += onConfigChangedInvalidateBackpackCache;
             ConfigService.OnConfigChanged += onConfigChangedRefreshClientHandlers;
@@ -132,6 +134,7 @@ namespace CarryOn
             ConfigService.OnConfigChanged += onConfigChangedRegenerateReport;
             ConfigService.OnConfigReloadedFromFile += onConfigReloadedRegenerateReport;
             ConfigService.OnBehavioralReconditioned += onBehavioralReconditionedBroadcast;
+            ConfigService.OnBehavioralReconditioned += onBehavioralReconditionedReconcileStats;
         }
 
         private void UnwireConfigChangeHandlers()
@@ -144,6 +147,7 @@ namespace CarryOn
             ConfigService.OnConfigChanged -= onConfigChangedRegenerateReport;
             ConfigService.OnConfigReloadedFromFile -= onConfigReloadedRegenerateReport;
             ConfigService.OnBehavioralReconditioned -= onBehavioralReconditionedBroadcast;
+            ConfigService.OnBehavioralReconditioned -= onBehavioralReconditionedReconcileStats;
 
             onConfigChangedInvalidateBackpackCache = null;
             onConfigChangedRefreshClientHandlers = null;
@@ -153,6 +157,7 @@ namespace CarryOn
             onConfigChangedRegenerateReport = null;
             onConfigReloadedRegenerateReport = null;
             onBehavioralReconditionedBroadcast = null;
+            onBehavioralReconditionedReconcileStats = null;
         }
 
         private void OnClientConfigSync(ConfigSyncMessage message)
@@ -193,6 +198,19 @@ namespace CarryOn
 
             ServerApi.Logger.Debug("CarryOn: Broadcasting carryability state to clients");
             ServerChannel.BroadcastPacket(carryabilitySnapshot);
+        }
+
+        /// <summary>
+        /// Reconciles every online player's slot-scoped carry walk/hunger stats after a live
+        /// behavioral recondition, so a carry whose carryable changed state cannot keep a stale
+        /// penalty. This is the event-driven replacement for the retired periodic sweep; it is
+        /// server-only (the event fires on the server's config-reload path) and cheap when nothing
+        /// is diverged.
+        /// </summary>
+        private void ReconcileCarryStatsAfterRecondition()
+        {
+            if (ServerApi == null) return;
+            CarryHandler?.ReconcileAllPlayers();
         }
 
         /// <summary>
