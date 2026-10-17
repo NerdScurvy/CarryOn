@@ -5,6 +5,42 @@ All notable changes to **Carry On** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.0-rc.2] - 2026-10-17
+
+A focused bug-fix release candidate on top of v2.0.0-rc.1. Requires Vintage Story
+1.22.0 or newer and [CarryOnLib](https://mods.vintagestory.at/carryonlib)
+1.0.0-rc.1 (unchanged by this release), so it is a drop-in upgrade from rc.1 with
+no config or JSON changes. Back up worlds before updating.
+
+### Fixed
+
+- **A live config recondition no longer breaks carry on a block whose surviving
+  carryable changes shape.** With `DebuggingOptions.ReconditionOnConfigChange`
+  enabled, changing a setting that swaps which carryable a block uses — for
+  example turning `Carryables.MoldRack` off while RackEmUp is installed — could
+  leave the client with no carryable behavior for that block, so pickup and rack
+  transfers silently did nothing until the player reconnected. The reverse change
+  could leave the client holding both the old and the new behavior, so the block
+  used the wrong properties. Client reconciliation is now snapshot-authoritative
+  per entry: a named code+kind is rebuilt exactly from the snapshot (one mirror
+  mounted from its JSON) and a `null` entry leaves the kind removed, in both
+  directions.
+- **Carry walk-speed and hunger-rate penalties are now reconciled to the carried
+  block.** A slot-scoped `walkspeed`/`hungerrate` entry left behind by a carry
+  removed outside the normal remove path (an interrupted remove or a wholesale
+  clear of the carried data) no longer lingers as a phantom movement or hunger
+  penalty. Because the non-persistent `walkspeed` entry is stripped at save, a
+  carry's walk penalty is also now restored on the next live sweep or at join
+  instead of waiting for a rejoin. Re-apply is per-entry and idempotent, and only
+  `carryon:<slot>` keys are read or written, so another mod's `walkspeed`
+  modifiers are untouched.
+
+### Internal
+
+- Test-only (not shipped with the mod): the ExampleMods suite was rewired onto the
+  shared `CarryOnTestFixtures` mod, RackEmUp mold block-entity guard rows were
+  added, and the carry-stat reconcile landed with its scenario rows.
+
 ## [2.0.0-rc.1] - 2026-10-14
 
 First release candidate of the 2.0 line. Requires Vintage Story 1.22.0 or newer
