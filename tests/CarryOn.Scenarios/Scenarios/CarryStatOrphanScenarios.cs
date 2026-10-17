@@ -460,7 +460,7 @@ namespace CarryOn.Scenarios
 
                 Assert.True(Actions.PickUpIntoHands(player.Entity, posH, out var f2) != null, $"hands failed: {f2}");
                 Assert.True(Actions.PickUpIntoSlot(player.Entity, posB, CarrySlot.Back, out var f3) != null, $"back failed: {f3}");
-                Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.7f) < 0.0001f);
+                Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.4f) < 0.0001f);
 
                 // Clear entire carried tree wholesale, bypassing funnels
                 var carriedRoot = player.Entity.WatchedAttributes.GetTreeAttribute(AttributeKeys.Watched.EntityCarried);
@@ -471,17 +471,17 @@ namespace CarryOn.Scenarios
                 }
                 Assert.False(CarryStatDivergence.HasCarrySlot(player.Entity, CarrySlot.Hands));
                 Assert.False(CarryStatDivergence.HasCarrySlot(player.Entity, CarrySlot.Back));
-                Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.7f) < 0.0001f, "walk phantom present live");
+                Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.4f) < 0.0001f, "walk phantom present live");
+                Assert.Equal(0.3f, CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
 
-                // Live reconcile clears walk phantom
+                // Live reconcile clears both the walk phantom and the hunger phantom, on every
+                // slot, now that nothing is carried.
                 await ReconcileLiveUntil(() => Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f, 60);
                 Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f);
-
-                // Cross-session hunger orphan persists
-                EntityReload.SaveLoadInPlace(player.Entity);
-                Assert.Equal(0.3f, CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
-                await ReconcileLiveUntil(() => CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands) == null, 60);
+                Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Hands));
+                Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
                 Assert.Null(CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
+                Assert.Null(CarryStatDivergence.Hunger(player.Entity, CarrySlot.Back));
             }
             finally
             {

@@ -694,6 +694,83 @@ namespace CarryOn.Common.Services
         }
 
         /// <summary>
+        /// Reconciles the slot-scoped carry stat entries against the carried tree, treating the
+        /// carried tree as the source of truth. For every carry slot: a slot holding a readable
+        /// carry that is missing its walk/hunger stat has those modifiers re-applied (the
+        /// non-persistent walk entry is dropped by the entity save path, so it must be restored
+        /// after a load); a slot that is empty, or that holds a present-but-unreadable carry
+        /// (e.g. a block whose mod was removed), has both <c>carryon:&lt;slot&gt;</c> stat entries
+        /// removed so no phantom penalty outlives the carry. Runs idempotently — a slot that
+        /// already carries all of its stats, or carries nothing and has none, is left untouched —
+        /// so it can be swept every tick without churning the watched stat tree or re-marking
+        /// dirty paths for clients.
+        /// </summary>
+        /// <param name="entity">The entity whose carry stat entries are reconciled.</param>
+        public void ReconcileCarriedStats(Entity entity)
+        {
+            ArgumentNullException.ThrowIfNull(entity);
+            if (entity is not EntityAgent agent) return;
+
+            foreach (var slot in Enum.GetValues(typeof(CarrySlot)).Cast<CarrySlot>())
+            {
+                var slotTree = SlotTree(agent, slot);
+                var walkPresent = HasCarryStat(agent, CarryCodes.Stats.WalkSpeed, slot);
+                var hungerPresent = HasCarryStat(agent, CarryCodes.Stats.HungerRate, slot);
+
+                if (slotTree == null)
+                {
+                    if (walkPresent || hungerPresent) RemoveSlotStats(agent, slot);
+                    continue;
+                }
+
+                // Fast path: a slot that already has every stat its carry can hold needs no read.
+                // This keeps the (potentially heavy) carry deserialization — a container carry's
+                // block-entity data — out of the steady-state sweep; the read below only runs in
+                // the transient window where a stat is actually missing.
+                if (walkPresent && hungerPresent) continue;
+
+                var carried = ReadCarried(agent, slot, logFailure: false)?.Carried;
+                if (carried?.ItemStack == null)
+                {
+                    // Present-but-unreadable carry (its block no longer resolves): drop any stat
+                    // it left behind rather than keep a phantom penalty for a carry that is gone.
+                    if (walkPresent || hungerPresent) RemoveSlotStats(agent, slot);
+                    continue;
+                }
+
+                // Readable carry: re-apply only the entries that are actually missing. A load
+                // keeps the persistent hunger entry but drops the non-persistent walk entry, so
+                // the walk entry must be restored without its present sibling blocking it, and a
+                // present entry must not be re-written (which would dirty the stat path for
+                // clients every sweep).
+                ApplySlotStatEffects(agent, slot, carried.ItemStack, reapplyWalk: !walkPresent, reapplyHunger: !hungerPresent);
+            }
+        }
+
+        private void ApplySlotStatEffects(EntityAgent agent, CarrySlot slot, ItemStack stack, bool reapplyWalk, bool reapplyHunger)
+        {
+            var behavior = stack.Block.GetBehaviorOrDefault(BlockBehaviorCarryable.Default);
+            var slotSettings = behavior.Slots[slot];
+            if (reapplyWalk) ApplyWalkSpeed(agent, slot, slotSettings, stack, behavior);
+            if (reapplyHunger) ApplyHungerRate(agent, slot, slotSettings, stack, behavior);
+        }
+
+        private void RemoveSlotStats(EntityAgent agent, CarrySlot slot)
+        {
+            agent.Stats.Remove(CarryCodes.Stats.WalkSpeed, GetCarryCode(slot.ToString()));
+            agent.Stats.Remove(CarryCodes.Stats.HungerRate, GetCarryCode(slot.ToString()));
+        }
+
+        private const string WatchedStatsKey = "stats";
+
+        private static bool HasCarryStat(EntityAgent agent, string category, CarrySlot slot)
+        {
+            var statsTree = agent.WatchedAttributes?.GetTreeAttribute(WatchedStatsKey);
+            var categoryTree = statsTree?.GetTreeAttribute(category);
+            return categoryTree?.HasAttribute(GetCarryCode(slot.ToString())) == true;
+        }
+
+        /// <summary>
         /// Touches carried attributes by incrementing the carried revision on server.
         /// </summary>
         /// <param name="entity">The entity whose carried attributes are touched.</param>

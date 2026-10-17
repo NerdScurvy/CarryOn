@@ -23,6 +23,7 @@ namespace CarryOn.Common.Handlers.CarryHandlers
     {
         private readonly ICarryManager carryManager;
         private readonly IConfigProvider configProvider;
+        private readonly Common.Services.CarryManager? reconcileCarryManager;
         private ICoreServerAPI? api;
         private TransferLogic? transferLogic;
 
@@ -32,10 +33,17 @@ namespace CarryOn.Common.Handlers.CarryHandlers
         private const int WrittenCellsMaxCount = 64;
         private const int WrittenCellsMaxLeash = 12;
 
+        // How often the carry stat reconcile sweep runs, in milliseconds. Roughly ten game ticks
+        // at the default pacing: frequent enough that a stat orphan left by an interrupted remove
+        // or a load is cleared within a fraction of a second, while the per-player work stays a
+        // couple of cheap tree lookups when nothing is diverged.
+        internal const int StatReconcileIntervalMs = 330;
+
         internal CarryServerHandler(ICarryManager carryManager, IConfigProvider configProvider)
         {
             this.carryManager = carryManager;
             this.configProvider = configProvider;
+            this.reconcileCarryManager = carryManager as Common.Services.CarryManager;
         }
 
         internal void Init(ICoreServerAPI api, TransferLogic transferLogic)
@@ -614,6 +622,23 @@ namespace CarryOn.Common.Handlers.CarryHandlers
         {
             foreach (var carried in carryManager.GetAllCarried(player.Entity))
                 carryManager.SetCarried(player.Entity, carried, carried.Slot);
+
+            // The re-apply loop above only covers readable carries; also reconcile so any orphaned
+            // walk/hunger stat on a slot the re-apply could not see (empty or unreadable) is cleared
+            // the moment the player starts playing, not on the next periodic sweep.
+            reconcileCarryManager?.ReconcileCarriedStats(player.Entity);
+        }
+
+        internal void OnServerGameTick(float dt)
+        {
+            var world = api?.World;
+            if (world == null) return;
+
+            foreach (var player in world.AllPlayers)
+            {
+                if (player?.Entity != null)
+                    reconcileCarryManager?.ReconcileCarriedStats(player.Entity);
+            }
         }
 
         // ------------------------------

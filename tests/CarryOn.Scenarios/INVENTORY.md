@@ -3,12 +3,12 @@
 
 ## Totals
 
-314 tests across 71 classes: 65 Atlas-boot classes, 6 plain test classes.
+320 tests across 71 classes: 65 Atlas-boot classes, 6 plain test classes.
 23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 312/312 with `summary`, 312/312 with `pins`, 312/312 with `role`.
+Rows: 318/318 with `summary`, 318/318 with `pins`, 318/318 with `role`.
 Classes: 71/71 with `area`, 71/71 with `summary`.
 
 ## Class list
@@ -18,7 +18,7 @@ Classes: 71/71 with `area`, 71/71 with `summary`.
 | BackpackCompensationScenarios | Smoke | 4 | Atlas | Hidden-backpack compensation rows: BackpackTypes round-trips through the world-config tree (custom mapping, absent key, explicit empty) and BackpackSelectionMode.None resolves the no-backpack group rather than falling through the selection switch default. | - |
 | BootLatchedModeScenarios | Config reload | 4 | Atlas | Boot-latch rows: a session that boots Mode A stays Mode A for its whole life, so a file edit cannot opt a running server into live reconditioning. | fixtures/WatchdogConfig |
 | CarryModifierStatScenarios | Recondition | 18 | Atlas | Per-block walk-speed and hunger-rate stat rows: pickup writes the modifier a carryable patch declares onto the slot-scoped entity stat, slot flags gate each write, config overrides beat the patch, swap and drop retarget or clear entries, and saturation gates the hunger write. | fixtures/CrateOnBackConfig |
-| CarryStatOrphanScenarios | Recondition | 6 | Atlas | Reload-seam and discriminator rows for the carry walk-speed and hunger-rate stat entries: what survives the engine save/load boundary, and the documented live penalty values that separate a real carry from an orphan. | fixtures/CrateOnBackConfig |
+| CarryStatOrphanScenarios | Recondition | 12 | Atlas | Reload-seam and discriminator rows for the carry walk-speed and hunger-rate stat entries: what survives the engine save/load boundary, and the documented live penalty values that separate a real carry from an orphan. | fixtures/CrateOnBackConfig |
 | CarryabilitySyncPayloadScenarios | Sync/Network | 2 | Atlas | Carryability sync transport rows: a poisoned PropertiesJson snapshot reaches the client over the mod channel and a well-formed multi-entry snapshot crosses it intact, transport only because the client-side handler cannot run on a headless server. | - |
 | CarryablesOnBackBootOffScenarios | Recondition | 1 | Atlas | Mode B boot-off rows for the CarryablesOnBack toggle: the fixture boots with CarryablesOnBack.Barrel=false so the boot pass strips the barrel's Back slot, and a later flip to true must restore it. | fixtures/OnBackBarrelOffConfig |
 | CarryablesOnBackScenarios | Recondition | 5 | Atlas | Mode B recondition rows for the CarryablesOnBack toggle: disabling strips the Back slot live, and re-enabling must restore it. | fixtures/OnBackBarrelOnConfig |
@@ -185,7 +185,7 @@ Fixture: fixtures/CrateOnBackConfig
   Swapping a hands carry to the back removes the hands entry and re-resolves the back entry to -0.15; dropping it returns the blended walkspeed to 1.
   pins: A swap leaves no residue in the source slot and re-targets the destination entry.
 
-### CarryStatOrphanScenarios - Recondition, Atlas, 6 row(s)
+### CarryStatOrphanScenarios - Recondition, Atlas, 12 row(s)
 
 Fixture: fixtures/CrateOnBackConfig
 
@@ -207,6 +207,24 @@ Fixture: fixtures/CrateOnBackConfig
 - ``Discriminator_SprintAllowed_PenaltyStillApplies`` — [control]
   With CarryWalkSpeed.BackAllowSprint true, a back carry still writes its -0.15 walk entry and blends to 0.85 - allowing sprint no longer suppresses the penalty.
   pins: Sprint permission and the walk penalty are decoupled in 2.0; allowing sprint does not zero the penalty.
+- ``Orphan_InterruptedRemove_WalkClearedByLiveReconcile`` — [orphan]
+  Interrupted remove leaves a live walk orphan; live reconcile must clear it.
+  pins: Live orphan phantom penalty cleared by reconcile (red-first).
+- ``Orphan_PureWalkStatNoTree_ClearedByLiveReconcile`` — [orphan]
+  Pure walk orphan with no carry tree must be cleared by live reconcile.
+  pins: Live reconcile removes stat when no carry tree exists.
+- ``Orphan_HungerPersistsAcrossLoad_ClearedByReconcile`` — [orphan]
+  Hunger orphan (persistent) must be cleared by reconcile after load boundary.
+  pins: Cross-session hunger orphan cleared by reconcile.
+- ``Orphan_MissingPenalty_ReAppliedByReconcileAfterLoad`` — [orphan]
+  Missing walk penalty (tree present, stat absent) must be re-applied by reconcile after load.
+  pins: Reconcile re-applies stat from readable carry tree.
+- ``Control_LiveCarry_SurvivesReconcile`` — [control]
+  Live carry survives reconcile (no over-clear).
+  pins: Reconcile does not clear a legitimate live carry.
+- ``Orphan_WholesaleTreeClear_Reconciled`` — [orphan]
+  Wholesale tree clear creates live walk orphan and cross-session hunger orphan; both cleared by reconcile.
+  pins: Non-funnel tree clear reconciled across both walk and hunger.
 
 ### CarryabilitySyncPayloadScenarios - Sync/Network, Atlas, 2 row(s)
 
