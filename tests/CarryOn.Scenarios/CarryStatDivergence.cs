@@ -89,5 +89,27 @@ namespace CarryOn.Scenarios
             categoryTree.SetFloat(GetCarryCode(slot.ToString()), value);
             entity.WatchedAttributes.MarkPathDirty("stats");
         }
+
+        /// <summary>Removes a stat entry from the entity stats (dictionary and watched tree).</summary>
+        public static void StripStatBypassingFunnel(Entity entity, CarrySlot slot, string category)
+        {
+            ArgumentNullException.ThrowIfNull(entity);
+            var slotCode = GetCarryCode(slot.ToString());
+            entity.Stats.Remove(category, slotCode);
+        }
+
+        /// <summary>Injects a bare carried tree slot tree that is present but unreadable (missing-block shape).</summary>
+        public static ITreeAttribute InjectUnreadableCarrySlot(Entity entity, CarrySlot slot, IWorldAccessor world)
+        {
+            ArgumentNullException.ThrowIfNull(entity);
+            var root = entity.WatchedAttributes.GetTreeAttribute(AttributeKeys.Watched.EntityCarried)
+                ?? (ITreeAttribute)(entity.WatchedAttributes[AttributeKeys.Watched.EntityCarried] = new TreeAttribute());
+            var slotTree = new TreeAttribute();
+            var stack = new ItemStack { Class = EnumItemClass.Block, Id = 999999 };
+            slotTree.SetItemstack(AttributeKeys.CarriedBlockData.Stack, stack);
+            root[slot.ToString()] = slotTree;
+            entity.WatchedAttributes.MarkPathDirty(AttributeKeys.Watched.EntityCarried);
+            return slotTree;
+        }
     }
 }

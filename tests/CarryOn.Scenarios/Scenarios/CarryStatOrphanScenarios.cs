@@ -45,6 +45,16 @@ namespace CarryOn.Scenarios
                 $"premise: {code} must resolve and place in the sandbox");
         }
 
+        private Task ReconcileLive(int ticks = 15)
+        {
+            return World.Ticks(ticks);
+        }
+
+        private Task ReconcileLiveUntil(Func<bool> predicate, int timeoutTicks = 60)
+        {
+            return World.Until(predicate, timeoutTicks);
+        }
+
         private static EntityBehaviorHunger Saturate(ITestPlayer player)
         {
             var hunger = player.Entity.GetBehavior<EntityBehaviorHunger>();
@@ -289,6 +299,195 @@ namespace CarryOn.Scenarios
             }
 
             Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>B1 (red-live): interrupted remove leaves a live walk orphan; live reconcile must clear it → blended becomes 1.00.</summary>
+        [Trait("summary", "Interrupted remove leaves a live walk orphan; live reconcile must clear it.")]
+        [Trait("pins", "Live orphan phantom penalty cleared by reconcile (red-first).")]
+        [Trait("role", "orphan")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Orphan_InterruptedRemove_WalkClearedByLiveReconcile()
+        {
+            BlockPos pos = World.Spawn.Offset(2, 1, 0);
+            Place(ChestCode, pos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoSlot(player.Entity, pos, CarrySlot.Back, out var f1) != null, $"pickup failed: {f1}");
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f);
+            CarryStatDivergence.StripCarrySlotBypassingFunnel(player.Entity, CarrySlot.Back);
+            Assert.False(CarryStatDivergence.HasCarrySlot(player.Entity, CarrySlot.Back));
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f, "phantom penalty present live");
+
+            await ReconcileLiveUntil(() => Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f, 60);
+
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f);
+            Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
+            await Task.CompletedTask;
+        }
+
+        /// <summary>B2 (red-live): pure walk orphan injected with no carry tree; live reconcile must clear → 1.00.</summary>
+        [Trait("summary", "Pure walk orphan with no carry tree must be cleared by live reconcile.")]
+        [Trait("pins", "Live reconcile removes stat when no carry tree exists.")]
+        [Trait("role", "orphan")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Orphan_PureWalkStatNoTree_ClearedByLiveReconcile()
+        {
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            CarryStatDivergence.InjectStatWithoutCarry(player.Entity, CarrySlot.Back, Stats.WalkSpeed, -0.15f);
+            Assert.False(CarryStatDivergence.HasCarrySlot(player.Entity, CarrySlot.Back));
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f);
+
+            await ReconcileLiveUntil(() => Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f, 60);
+
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f);
+            Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
+            await Task.CompletedTask;
+        }
+
+        /// <summary>B6 (red, cross-session): hunger orphan persists across load; live reconcile must clear it → null.</summary>
+        [Trait("summary", "Hunger orphan (persistent) must be cleared by reconcile after load boundary.")]
+        [Trait("pins", "Cross-session hunger orphan cleared by reconcile.")]
+        [Trait("role", "orphan")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Orphan_HungerPersistsAcrossLoad_ClearedByReconcile()
+        {
+            var hungerConfig = Mod.Config.CarryHungerRate;
+            hungerConfig.HandsEnabled = true;
+            try
+            {
+                BlockPos pos = World.Spawn.Offset(4, 1, 0);
+                Place(CrateCode, pos);
+
+                ITestPlayer player = await JoinPlayer("Tester");
+                await player.TeleportTo(World.Spawn.Offset(2, 0, 2));
+                Saturate(player);
+
+                Assert.True(Actions.PickUpIntoHands(player.Entity, pos, out var failure) != null,
+                    $"crate hands pickup failed: {failure}");
+                Assert.Equal(0.3f, CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
+                CarryStatDivergence.StripCarrySlotBypassingFunnel(player.Entity, CarrySlot.Hands);
+                Assert.False(CarryStatDivergence.HasCarrySlot(player.Entity, CarrySlot.Hands));
+
+                EntityReload.SaveLoadInPlace(player.Entity);
+
+                Assert.Equal(0.3f, CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
+                Assert.Equal(0.3f, EntityReload.TreeStat(player.Entity, Stats.HungerRate, CarrySlot.Hands));
+
+                await ReconcileLiveUntil(() => CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands) == null, 60);
+
+                Assert.Null(CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
+                Assert.Null(EntityReload.TreeStat(player.Entity, Stats.HungerRate, CarrySlot.Hands));
+            }
+            finally
+            {
+                hungerConfig.HandsEnabled = false;
+            }
+
+            await Task.CompletedTask;
+        }
+
+        /// <summary>B4 (red): tree present, stat absent (post-load); reconcile must re-apply → 0.85 for chest back.</summary>
+        [Trait("summary", "Missing walk penalty (tree present, stat absent) must be re-applied by reconcile after load.")]
+        [Trait("pins", "Reconcile re-applies stat from readable carry tree.")]
+        [Trait("role", "orphan")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Orphan_MissingPenalty_ReAppliedByReconcileAfterLoad()
+        {
+            BlockPos pos = World.Spawn.Offset(2, 1, 0);
+            Place(ChestCode, pos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoSlot(player.Entity, pos, CarrySlot.Back, out var f1) != null, $"pickup failed: {f1}");
+            EntityReload.SaveLoadInPlace(player.Entity);
+            Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f);
+
+            await ReconcileLiveUntil(() => Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f, 60);
+
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f);
+            Assert.NotNull(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
+            await Task.CompletedTask;
+        }
+
+        /// <summary>C4 (control, green): live carry must not be cleared by reconcile.</summary>
+        [Trait("summary", "Live carry survives reconcile (no over-clear).")]
+        [Trait("pins", "Reconcile does not clear a legitimate live carry.")]
+        [Trait("role", "control")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Control_LiveCarry_SurvivesReconcile()
+        {
+            BlockPos pos = World.Spawn.Offset(2, 1, 0);
+            Place(ChestCode, pos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoSlot(player.Entity, pos, CarrySlot.Back, out var f1) != null, $"pickup failed: {f1}");
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f);
+
+            await ReconcileLive(15);
+
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>B8 (red): wholesale tree clear leaves walk orphan live → cleared by reconcile; hunger cross-session cleared.</summary>
+        [Trait("summary", "Wholesale tree clear creates live walk orphan and cross-session hunger orphan; both cleared by reconcile.")]
+        [Trait("pins", "Non-funnel tree clear reconciled across both walk and hunger.")]
+        [Trait("role", "orphan")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Orphan_WholesaleTreeClear_Reconciled()
+        {
+            var hungerConfig = Mod.Config.CarryHungerRate;
+            hungerConfig.HandsEnabled = true;
+            try
+            {
+                BlockPos posH = World.Spawn.Offset(2, 1, 0);
+                BlockPos posB = World.Spawn.Offset(4, 1, 0);
+                Place(CrateCode, posH);
+                Place(CrateCode, posB);
+
+                ITestPlayer player = await JoinPlayer("Tester");
+                await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+                Saturate(player);
+
+                Assert.True(Actions.PickUpIntoHands(player.Entity, posH, out var f2) != null, $"hands failed: {f2}");
+                Assert.True(Actions.PickUpIntoSlot(player.Entity, posB, CarrySlot.Back, out var f3) != null, $"back failed: {f3}");
+                Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.7f) < 0.0001f);
+
+                // Clear entire carried tree wholesale, bypassing funnels
+                var carriedRoot = player.Entity.WatchedAttributes.GetTreeAttribute(AttributeKeys.Watched.EntityCarried);
+                if (carriedRoot != null)
+                {
+                    player.Entity.WatchedAttributes.RemoveAttribute(AttributeKeys.Watched.EntityCarried);
+                    player.Entity.WatchedAttributes.MarkPathDirty(AttributeKeys.Watched.EntityCarried);
+                }
+                Assert.False(CarryStatDivergence.HasCarrySlot(player.Entity, CarrySlot.Hands));
+                Assert.False(CarryStatDivergence.HasCarrySlot(player.Entity, CarrySlot.Back));
+                Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.7f) < 0.0001f, "walk phantom present live");
+
+                // Live reconcile clears walk phantom
+                await ReconcileLiveUntil(() => Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f, 60);
+                Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f);
+
+                // Cross-session hunger orphan persists
+                EntityReload.SaveLoadInPlace(player.Entity);
+                Assert.Equal(0.3f, CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
+                await ReconcileLiveUntil(() => CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands) == null, 60);
+                Assert.Null(CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
+            }
+            finally
+            {
+                hungerConfig.HandsEnabled = false;
+            }
+
             await Task.CompletedTask;
         }
     }
