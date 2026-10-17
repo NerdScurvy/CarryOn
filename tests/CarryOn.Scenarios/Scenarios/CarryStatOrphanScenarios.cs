@@ -13,13 +13,17 @@ using static CarryOn.Common.Models.CarryCodes;
 namespace CarryOn.Scenarios
 {
     /// <summary>
-    /// Seam and persistence rows for the carry walk-speed / hunger-rate stat entries.
+    /// Seam, persistence, and discriminator rows for the carry walk-speed / hunger-rate
+    /// stat entries.
     /// <para>
-    /// These rows pin the reload seam and characterise exactly what a CarryOn stat
-    /// entry does across the engine's own save/load boundary
+    /// The persistence rows pin the reload seam and characterise exactly what a CarryOn
+    /// stat entry does across the engine's own save/load boundary
     /// (<see cref="EntityReload.SaveLoadInPlace"/>): the non-persistent walk entry is
     /// dropped by the save path while the persistent hunger entry and the carried tree
-    /// survive. They drive the public manager seam, construct divergences through
+    /// survive. The discriminator rows pin the documented live values (a legitimate back
+    /// carry blends to 0.85, both slots plus a worn-armour modifier reach 0.55, and
+    /// allowing sprint no longer suppresses the penalty) so a rebalance is never mistaken
+    /// for an orphan. They drive the public manager seam, construct divergences through
     /// <see cref="CarryStatDivergence"/>, and boot the shipped <c>CrateOnBackConfig</c>
     /// fixture so <c>CarryablesOnBack.Crate</c> is true at conditioning time (the crate
     /// patch carries -0.3 walk / 0.3 hunger in hands and -0.3 walk / 0.4 hunger on the
@@ -27,11 +31,12 @@ namespace CarryOn.Scenarios
     /// </para>
     /// </summary>
     [Trait("area", "Recondition")]
-    [Trait("summary", "Reload-seam rows that characterise how a CarryOn walk-speed and hunger-rate stat entry behaves across the engine's save/load boundary.")]
+    [Trait("summary", "Reload-seam and discriminator rows for the carry walk-speed and hunger-rate stat entries: what survives the engine save/load boundary, and the documented live penalty values that separate a real carry from an orphan.")]
     [AtlasDataFiles("fixtures/CrateOnBackConfig", TargetPath = "ModConfig")]
     public class CarryStatOrphanScenarios : CarryOnScenarioBase
     {
         private const string CrateCode = "game:crate";
+        private const string ChestCode = "game:chest-east";
 
         private void Place(string code, BlockPos pos)
         {
@@ -176,6 +181,111 @@ namespace CarryOn.Scenarios
             finally
             {
                 hungerConfig.HandsEnabled = false;
+            }
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// A live, legitimate non-crate back carry lands the documented back penalty, so the
+        /// blended walk speed drops to 0.85 with nothing wrong. This is the control that
+        /// separates a real carry penalty (or the 1.x-&gt;2.0 rebalance) from an orphan, which
+        /// is a penalty that survives with nothing carried.
+        /// </summary>
+        [Trait("summary", "A chest carried on the back blends the walk speed to 0.85 (-0.15) - the documented live penalty while legitimately carrying.")]
+        [Trait("pins", "A live carry's penalty is the documented default value, not an orphan.")]
+        [Trait("role", "control")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Discriminator_LiveBackCarry_BlendsToDocumentedPenalty()
+        {
+            BlockPos pos = World.Spawn.Offset(2, 1, 0);
+            Place(ChestCode, pos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoSlot(player.Entity, pos, CarrySlot.Back, out var failure) != null,
+                $"chest back pickup failed: {failure}");
+            Assert.Equal(-0.15f, CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f,
+                "a legitimate back carry must blend the walk speed to 0.85");
+
+            Actions.Drop(player.Entity, CarrySlot.Back);
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f,
+                "dropping the carry must return the blended walk speed to 1");
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// The reachable floor while legitimately carrying: both slots occupied (hands -0.25,
+        /// back -0.15) plus a simulated worn-armour -0.05 blends to 0.55. This pins that 0.55
+        /// is reachable without any orphan, so a report quoting ~55% is not by itself a bug
+        /// (the fourth writer is a foreign <c>wearablemod</c> entry, not a CarryOn slot code).
+        /// </summary>
+        [Trait("summary", "Both carry slots plus a simulated worn-armour -0.05 blend the walk speed to 0.55 while legitimately carrying - the reachable floor, no orphan required.")]
+        [Trait("pins", "0.55 is reachable from legitimate carries plus a foreign wearable modifier, so the value alone does not indicate an orphan.")]
+        [Trait("role", "control")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Discriminator_BothSlotsPlusArmour_ReachesReachableFloor()
+        {
+            BlockPos handsPos = World.Spawn.Offset(2, 1, 0);
+            BlockPos backPos = World.Spawn.Offset(4, 1, 0);
+            Place(ChestCode, handsPos);
+            Place(ChestCode, backPos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoHands(player.Entity, handsPos, out var handsFailure) != null,
+                $"chest hands pickup failed: {handsFailure}");
+            Assert.True(Actions.PickUpIntoSlot(player.Entity, backPos, CarrySlot.Back, out var backFailure) != null,
+                $"chest back pickup failed: {backFailure}");
+
+            player.Entity.Stats.Set(Stats.WalkSpeed, "wearablemod", -0.05f, persistent: false);
+
+            Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.55f) < 0.0001f,
+                "both carry slots plus a worn-armour -0.05 must blend the walk speed to 0.55");
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// The 2.0 sprint decoupling: allowing sprint while carrying no longer suppresses the
+        /// walk penalty (1.x zeroed it when <c>AllowSprintWhileCarrying</c> was true). With
+        /// <c>BackAllowSprint=true</c> the back carry still writes its -0.15 entry.
+        /// </summary>
+        [Trait("summary", "With CarryWalkSpeed.BackAllowSprint true, a back carry still writes its -0.15 walk entry and blends to 0.85 - allowing sprint no longer suppresses the penalty.")]
+        [Trait("pins", "Sprint permission and the walk penalty are decoupled in 2.0; allowing sprint does not zero the penalty.")]
+        [Trait("role", "control")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Discriminator_SprintAllowed_PenaltyStillApplies()
+        {
+            var walkConfig = Mod.Config.CarryWalkSpeed;
+            var original = walkConfig.BackAllowSprint;
+            walkConfig.BackAllowSprint = true;
+            try
+            {
+                BlockPos pos = World.Spawn.Offset(2, 1, 0);
+                Place(ChestCode, pos);
+
+                ITestPlayer player = await JoinPlayer("Tester");
+                await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+                Assert.True(Actions.PickUpIntoSlot(player.Entity, pos, CarrySlot.Back, out var failure) != null,
+                    $"chest back pickup failed: {failure}");
+                Assert.Equal(-0.15f, CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
+                Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f,
+                    "allowing sprint while carrying must not suppress the walk penalty");
+
+                Actions.Drop(player.Entity, CarrySlot.Back);
+            }
+            finally
+            {
+                walkConfig.BackAllowSprint = original;
             }
 
             Assert.NotNull(World.Api);

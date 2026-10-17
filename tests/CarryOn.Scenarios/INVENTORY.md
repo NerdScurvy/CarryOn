@@ -3,13 +3,13 @@
 
 ## Totals
 
-300 tests across 70 classes: 64 Atlas-boot classes, 6 plain test classes.
-21 non-test classes (abstract bases / harness helpers) are not counted.
+314 tests across 71 classes: 65 Atlas-boot classes, 6 plain test classes.
+23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 298/298 with `summary`, 298/298 with `pins`, 298/298 with `role`.
-Classes: 70/70 with `area`, 70/70 with `summary`.
+Rows: 312/312 with `summary`, 312/312 with `pins`, 312/312 with `role`.
+Classes: 71/71 with `area`, 71/71 with `summary`.
 
 ## Class list
 
@@ -17,7 +17,8 @@ Classes: 70/70 with `area`, 70/70 with `summary`.
 |---|---|---|---|---|---|
 | BackpackCompensationScenarios | Smoke | 4 | Atlas | Hidden-backpack compensation rows: BackpackTypes round-trips through the world-config tree (custom mapping, absent key, explicit empty) and BackpackSelectionMode.None resolves the no-backpack group rather than falling through the selection switch default. | - |
 | BootLatchedModeScenarios | Config reload | 4 | Atlas | Boot-latch rows: a session that boots Mode A stays Mode A for its whole life, so a file edit cannot opt a running server into live reconditioning. | fixtures/WatchdogConfig |
-| CarryModifierStatScenarios | Recondition | 13 | Atlas | Per-block walk-speed and hunger-rate stat rows: pickup writes the modifier a carryable patch declares onto the slot-scoped entity stat, slot flags gate each write, config overrides beat the patch, swap and drop retarget or clear entries, and saturation gates the hunger write. | fixtures/CrateOnBackConfig |
+| CarryModifierStatScenarios | Recondition | 18 | Atlas | Per-block walk-speed and hunger-rate stat rows: pickup writes the modifier a carryable patch declares onto the slot-scoped entity stat, slot flags gate each write, config overrides beat the patch, swap and drop retarget or clear entries, and saturation gates the hunger write. | fixtures/CrateOnBackConfig |
+| CarryStatOrphanScenarios | Recondition | 6 | Atlas | Reload-seam and discriminator rows for the carry walk-speed and hunger-rate stat entries: what survives the engine save/load boundary, and the documented live penalty values that separate a real carry from an orphan. | fixtures/CrateOnBackConfig |
 | CarryabilitySyncPayloadScenarios | Sync/Network | 2 | Atlas | Carryability sync transport rows: a poisoned PropertiesJson snapshot reaches the client over the mod channel and a well-formed multi-entry snapshot crosses it intact, transport only because the client-side handler cannot run on a headless server. | - |
 | CarryablesOnBackBootOffScenarios | Recondition | 1 | Atlas | Mode B boot-off rows for the CarryablesOnBack toggle: the fixture boots with CarryablesOnBack.Barrel=false so the boot pass strips the barrel's Back slot, and a later flip to true must restore it. | fixtures/OnBackBarrelOffConfig |
 | CarryablesOnBackScenarios | Recondition | 5 | Atlas | Mode B recondition rows for the CarryablesOnBack toggle: disabling strips the Back slot live, and re-enabling must restore it. | fixtures/OnBackBarrelOnConfig |
@@ -35,7 +36,7 @@ Classes: 70/70 with `area`, 70/70 with `summary`.
 | ConvergencePostBootScenarios | Recondition | 1 | Atlas | Post-boot conditional append row: a conditional carryable appended onto an already-captured code is stripped when its condition flips off and must be restored when the condition flips back on. | fixtures/ConvergenceConfig |
 | ConvergenceRestoreScenarios | Recondition | 1 | Atlas | Blank-JSON base restore row: a carryable appended without Initialize is stripped by a matched base prefix and must be restored when the prefix is cleared, because the baseline captured it as an instance reference. | fixtures/ConvergenceConfig |
 | ConvergenceStructureScenarios | Recondition | 2 | Plain | Structural coverage rows for the two automap clone kinds: both behavior classes carry the CreatedByConditioning marker the restore pass un-creates clones by, pinned as a class property without booting a world. | - |
-| DamageDropScenarios | Drop | 5 | Atlas | Damage-drop rows: joined players take a synthetic Entity.ReceiveDamage hit, and the row asserts the dropondamage behavior attaches and drops the hands or back carry at its configured thresholds. | - |
+| DamageDropScenarios | Drop | 8 | Atlas | Damage-drop rows: joined players take a synthetic Entity.ReceiveDamage hit and the row asserts the dropondamage behavior drops the hands or back carry at its configured thresholds; the stat-clearing rows then assert the walk-speed entry is removed with the carry. | - |
 | DisabledCloneParityScenarios | Recondition | 1 | Atlas | Disabled-strip parity row: with a per-view automap clone and a shared patch-loaded twin both proven present while the condition is on, flipping the donor toggle off must clear both instance classes from both behavior arrays. | fixtures/DisabledCloneParityConfig |
 | DropFlowsScenarios | Drop | 6 | Atlas | Drop flows over the public manager seam: open-field placement, the entity-or-item fallback, one event per carried block for multi-slot drops, rotation-aware cluster placement for a chest plus attached wall sign, and the death-drop chain. | - |
 | DropNoticeLocalizationScenarios | Drop | 4 | Atlas | Drop-notice localization rows: a joined player picks up and drops a chest, and the row asserts the chat notice the dropping player receives resolves in their language, stays single-recipient, and never emits a raw slot key. | - |
@@ -125,7 +126,7 @@ Fixture: fixtures/WatchdogConfig
   A flag-on payload lands and flips the live config's ReconditionOnConfigChange value while the session stays Mode A.
   pins: The write really applied, so the no-recondition rows cannot pass for a payload that never landed.
 
-### CarryModifierStatScenarios - Recondition, Atlas, 13 row(s)
+### CarryModifierStatScenarios - Recondition, Atlas, 18 row(s)
 
 Fixture: fixtures/CrateOnBackConfig
 
@@ -168,6 +169,44 @@ Fixture: fixtures/CrateOnBackConfig
 - ``HungerRate_SaturationThreshold_GatesApplication`` — [coverage]
   With the saturation gate open the patched hunger modifier applies, and once MinSaturationThreshold is raised above the player's saturation the same pickup writes nothing.
   pins: The minimum-saturation threshold gates whether the hunger modifier is applied.
+- ``Symmetry_HandsPickupDrop_LeavesNoResidue`` — [coverage]
+  Picking a chest into hands writes the slot-default walk entry (-0.25), and dropping it clears every carryon entry so the blended walkspeed returns to 1.
+  pins: The hands pickup/drop round-trip leaves no carryon walk or hunger entry behind.
+- ``Symmetry_BackPickupDrop_LeavesNoResidue`` — [coverage]
+  Picking a chest onto the back writes the back walk entry (-0.15), and dropping it clears every carryon entry so the blended walkspeed returns to 1.
+  pins: The back pickup/drop round-trip leaves no carryon entry behind.
+- ``Symmetry_PlaceDown_LeavesNoResidue`` — [coverage]
+  Placing the carried chest down restores it in the world and clears the walk entry the pickup wrote, leaving the blended walkspeed at 1.
+  pins: The place-down path clears the stat entries like the quick-drop path does.
+- ``Symmetry_BothSlots_Dropped_ClearsAllResidue`` — [coverage]
+  With both slots carrying, dropping the hands entry clears only the hands stat, and dropping the back entry then returns the blended walkspeed to 1.
+  pins: Each slot's removal is slot-scoped and both together leave no residue.
+- ``Symmetry_SwapHandsToBack_LeavesNoResidue`` — [coverage]
+  Swapping a hands carry to the back removes the hands entry and re-resolves the back entry to -0.15; dropping it returns the blended walkspeed to 1.
+  pins: A swap leaves no residue in the source slot and re-targets the destination entry.
+
+### CarryStatOrphanScenarios - Recondition, Atlas, 6 row(s)
+
+Fixture: fixtures/CrateOnBackConfig
+
+- ``Reload_LiveCarry_WalkEntryDropped_CarryTreeSurvives`` — [coverage]
+  A live back carry's non-persistent walk entry is dropped by the entity save path while the carried tree survives the round-trip.
+  pins: The non-persistent walk entry does not land in the saved player entity; only the carried tree survives.
+- ``Reload_OrphanWalkEntry_DoesNotSurviveSaveLoad`` — [coverage]
+  A funnel-bypassed walk entry is a live in-session orphan but is dropped by the save path, so it does not survive a save/load.
+  pins: The walk-speed orphan is transient across save/load; the save path strips the non-persistent entry.
+- ``Reload_OrphanHungerEntry_SurvivesSaveLoad`` — [coverage]
+  A funnel-bypassed hunger-rate entry (persistent:true) survives the save/load, unlike the non-persistent walk entry.
+  pins: The persistent hunger-rate entry survives save/load while its carried tree is gone - the real cross-session orphan shape.
+- ``Discriminator_LiveBackCarry_BlendsToDocumentedPenalty`` — [control]
+  A chest carried on the back blends the walk speed to 0.85 (-0.15) - the documented live penalty while legitimately carrying.
+  pins: A live carry's penalty is the documented default value, not an orphan.
+- ``Discriminator_BothSlotsPlusArmour_ReachesReachableFloor`` — [control]
+  Both carry slots plus a simulated worn-armour -0.05 blend the walk speed to 0.55 while legitimately carrying - the reachable floor, no orphan required.
+  pins: 0.55 is reachable from legitimate carries plus a foreign wearable modifier, so the value alone does not indicate an orphan.
+- ``Discriminator_SprintAllowed_PenaltyStillApplies`` — [control]
+  With CarryWalkSpeed.BackAllowSprint true, a back carry still writes its -0.15 walk entry and blends to 0.85 - allowing sprint no longer suppresses the penalty.
+  pins: Sprint permission and the walk penalty are decoupled in 2.0; allowing sprint does not zero the penalty.
 
 ### CarryabilitySyncPayloadScenarios - Sync/Network, Atlas, 2 row(s)
 
@@ -505,7 +544,7 @@ Fixture: -
   pins: Automapped interact clones go through the same un-create path as carryable clones.
   evidence: Failed before the restore pass added the marker field to the interact behavior class.
 
-### DamageDropScenarios - Drop, Atlas, 5 row(s)
+### DamageDropScenarios - Drop, Atlas, 8 row(s)
 
 Fixture: -
 
@@ -524,6 +563,15 @@ Fixture: -
 - ``HandsFlagDisabled_HandsCarrySurvivesHit`` — [regression]
   With DropCarriedOnDamage.HandsEnabled set false, the same 5-point hit leaves the hands carry in place.
   pins: The hands drop is gated by the config flag.
+- ``AboveHandsThreshold_DropsHandsAndClearsWalkStat`` — [coverage]
+  A 1.5-point blunt hit, above the 1.0 hands threshold, drops the hands carry and clears the walk-speed stat entry the pickup wrote.
+  pins: The damage drop clears the stat entry, not just the carry slot.
+- ``BelowThresholdHit_LeavesBothCarriesAndStatsIntact`` — [coverage]
+  A 0.125-point hunger hit, below both thresholds, leaves both carries occupied and both walk-speed entries intact at the documented values.
+  pins: A below-threshold hit leaves the carry/stat pair consistent.
+- ``LethalHit_DropsBothAndClearsBothStats`` — [coverage]
+  A lethal hit kills the player and clears both carry slots, so both walk-speed entries are gone and the blended walk speed returns to 1.
+  pins: Death clears both stat entries along with both carry slots.
 
 ### DisabledCloneParityScenarios - Recondition, Atlas, 1 row(s)
 
@@ -1450,6 +1498,8 @@ Fixture: -
 - **CarryableParity** - tests/CarryOn.Scenarios/CarryOnParityAssert.cs
 - **CarryOnParityAssert** - tests/CarryOn.Scenarios/CarryOnParityAssert.cs
 - **CarryOnScenarioBase** - tests/CarryOn.Scenarios/CarryOnScenarioBase.cs
+- **CarryStatDivergence** - tests/CarryOn.Scenarios/CarryStatDivergence.cs
+- **EntityReload** - tests/CarryOn.Scenarios/EntityReload.cs
 - **HandlerInvoke** - tests/CarryOn.Scenarios/HandlerInvoke.cs
 - **BoatFixture** - tests/CarryOn.Scenarios/Scenarios/BoatFixture.cs
 - **DropModeScenarioBase** - tests/CarryOn.Scenarios/Scenarios/DropModeScenarioBase.cs

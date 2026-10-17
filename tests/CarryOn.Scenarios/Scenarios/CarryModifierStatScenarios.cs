@@ -39,6 +39,7 @@ namespace CarryOn.Scenarios
         private const string CrateCode = "game:crate";
         private const string AnvilCode = "game:anvil-iron";
         private const string LabeledChestCode = "game:labeledchest-east";
+        private const string ChestCode = "game:chest-east";
 
         private static float? Stat(EntityPlayer player, string category, CarrySlot slot)
         {
@@ -718,6 +719,181 @@ namespace CarryOn.Scenarios
                 hungerConfig.MinSaturationThreshold = originalThreshold;
                 hungerConfig.HandsEnabled = false;
             }
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// A1 - a hands carry that ends in a quick-drop leaves no residue: the walk-speed
+        /// entry the pickup wrote is gone and the blended category returns to exactly 1.
+        /// The chest declares no hands walk modifier, so the slot default (-0.25) applies.
+        /// </summary>
+        [Trait("summary", "Picking a chest into hands writes the slot-default walk entry (-0.25), and dropping it clears every carryon entry so the blended walkspeed returns to 1.")]
+        [Trait("pins", "The hands pickup/drop round-trip leaves no carryon walk or hunger entry behind.")]
+        [Trait("role", "coverage")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Symmetry_HandsPickupDrop_LeavesNoResidue()
+        {
+            BlockPos pos = World.Spawn.Offset(2, 1, 0);
+            Place(ChestCode, pos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoHands(player.Entity, pos, out var failure) != null,
+                $"chest hands pickup failed: {failure}");
+            Assert.Equal(Defaults.WalkSpeedModifier[CarrySlot.Hands], Walk(player.Entity, CarrySlot.Hands));
+
+            Actions.Drop(player.Entity, CarrySlot.Hands);
+
+            Assert.Null(Walk(player.Entity, CarrySlot.Hands));
+            Assert.Null(Hunger(player.Entity, CarrySlot.Hands));
+            Assert.True(Math.Abs(player.Entity.Stats.GetBlended(Stats.WalkSpeed) - 1f) < 0.0001f,
+                "dropping the hands carry must return the blended walkspeed to 1");
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// A2 - a back carry that ends in a quick-drop leaves no residue: the
+        /// back-scoped walk entry is gone and the blended category returns to exactly 1.
+        /// The chest declares -0.15 for its back slot.
+        /// </summary>
+        [Trait("summary", "Picking a chest onto the back writes the back walk entry (-0.15), and dropping it clears every carryon entry so the blended walkspeed returns to 1.")]
+        [Trait("pins", "The back pickup/drop round-trip leaves no carryon entry behind.")]
+        [Trait("role", "coverage")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Symmetry_BackPickupDrop_LeavesNoResidue()
+        {
+            BlockPos pos = World.Spawn.Offset(2, 1, 0);
+            Place(ChestCode, pos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoSlot(player.Entity, pos, CarrySlot.Back, out var failure) != null,
+                $"chest back pickup failed: {failure}");
+            Assert.Equal(-0.15f, Walk(player.Entity, CarrySlot.Back));
+
+            Actions.Drop(player.Entity, CarrySlot.Back);
+
+            Assert.Null(Walk(player.Entity, CarrySlot.Back));
+            Assert.True(Math.Abs(player.Entity.Stats.GetBlended(Stats.WalkSpeed) - 1f) < 0.0001f,
+                "dropping the back carry must return the blended walkspeed to 1");
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// A3 - place-down, not just quick-drop, clears the carry entries: the block is
+        /// restored in the world and the walk entry it carried is gone from the player.
+        /// </summary>
+        [Trait("summary", "Placing the carried chest down restores it in the world and clears the walk entry the pickup wrote, leaving the blended walkspeed at 1.")]
+        [Trait("pins", "The place-down path clears the stat entries like the quick-drop path does.")]
+        [Trait("role", "coverage")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Symmetry_PlaceDown_LeavesNoResidue()
+        {
+            BlockPos pos = World.Spawn.Offset(2, 1, 0);
+            Place(ChestCode, pos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoHands(player.Entity, pos, out var failure) != null,
+                $"chest hands pickup failed: {failure}");
+            Assert.Equal(Defaults.WalkSpeedModifier[CarrySlot.Hands], Walk(player.Entity, CarrySlot.Hands));
+
+            BlockPos target = World.Spawn.Offset(3, 1, 0);
+            var placedAt = Actions.PlaceDown(player.Player, CarrySlot.Hands, CarryActions.AimDownAt(target), out var placeFailure);
+            Assert.True(placedAt != null, $"place-down failed: {placeFailure}");
+
+            Assert.False(Carry.IsCarrySlotOccupied(player.Entity, CarrySlot.Hands), "place-down must empty the hands slot");
+            Assert.Null(Walk(player.Entity, CarrySlot.Hands));
+            Assert.Null(Hunger(player.Entity, CarrySlot.Hands));
+            Assert.True(Math.Abs(player.Entity.Stats.GetBlended(Stats.WalkSpeed) - 1f) < 0.0001f,
+                "place-down must return the blended walkspeed to 1");
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// A4 - both slots carrying, removed in sequence: each drop clears only its own
+        /// slot's entry, and once both are emptied the blended category is back to 1.
+        /// </summary>
+        [Trait("summary", "With both slots carrying, dropping the hands entry clears only the hands stat, and dropping the back entry then returns the blended walkspeed to 1.")]
+        [Trait("pins", "Each slot's removal is slot-scoped and both together leave no residue.")]
+        [Trait("role", "coverage")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Symmetry_BothSlots_Dropped_ClearsAllResidue()
+        {
+            BlockPos handsPos = World.Spawn.Offset(2, 1, 0);
+            BlockPos backPos = World.Spawn.Offset(4, 1, 0);
+            Place(ChestCode, handsPos);
+            Place(ChestCode, backPos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoHands(player.Entity, handsPos, out var handsFailure) != null,
+                $"chest hands pickup failed: {handsFailure}");
+            Assert.True(Actions.PickUpIntoSlot(player.Entity, backPos, CarrySlot.Back, out var backFailure) != null,
+                $"chest back pickup failed: {backFailure}");
+            Assert.Equal(Defaults.WalkSpeedModifier[CarrySlot.Hands], Walk(player.Entity, CarrySlot.Hands));
+            Assert.Equal(-0.15f, Walk(player.Entity, CarrySlot.Back));
+
+            Actions.Drop(player.Entity, CarrySlot.Hands);
+            Assert.Null(Walk(player.Entity, CarrySlot.Hands));
+            Assert.Equal(-0.15f, Walk(player.Entity, CarrySlot.Back));
+            Assert.True(Math.Abs(player.Entity.Stats.GetBlended(Stats.WalkSpeed) - 0.85f) < 0.0001f,
+                "dropping only the hands carry must leave the back penalty in force (blended 0.85)");
+
+            Actions.Drop(player.Entity, CarrySlot.Back);
+            Assert.Null(Walk(player.Entity, CarrySlot.Back));
+            Assert.True(Math.Abs(player.Entity.Stats.GetBlended(Stats.WalkSpeed) - 1f) < 0.0001f,
+                "dropping both carries must return the blended walkspeed to 1");
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// A5 - swapping the carried block from hands to the back retargets the stat: the
+        /// source entry is removed, the destination entry resolves to the back value, and
+        /// dropping it again returns the blended category to 1.
+        /// </summary>
+        [Trait("summary", "Swapping a hands carry to the back removes the hands entry and re-resolves the back entry to -0.15; dropping it returns the blended walkspeed to 1.")]
+        [Trait("pins", "A swap leaves no residue in the source slot and re-targets the destination entry.")]
+        [Trait("role", "coverage")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task Symmetry_SwapHandsToBack_LeavesNoResidue()
+        {
+            BlockPos pos = World.Spawn.Offset(2, 1, 0);
+            Place(ChestCode, pos);
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(3, 0, 2));
+
+            Assert.True(Actions.PickUpIntoHands(player.Entity, pos, out var failure) != null,
+                $"chest hands pickup failed: {failure}");
+            Assert.Equal(Defaults.WalkSpeedModifier[CarrySlot.Hands], Walk(player.Entity, CarrySlot.Hands));
+
+            Assert.True(Carry.SwapCarried(player.Entity, CarrySlot.Hands, CarrySlot.Back),
+                "the hands-to-back swap must succeed");
+
+            Assert.Null(Walk(player.Entity, CarrySlot.Hands));
+            Assert.Equal(-0.15f, Walk(player.Entity, CarrySlot.Back));
+            Assert.True(Math.Abs(player.Entity.Stats.GetBlended(Stats.WalkSpeed) - 0.85f) < 0.0001f,
+                "after the swap the back penalty must be in force (blended 0.85)");
+
+            Actions.Drop(player.Entity, CarrySlot.Back);
+            Assert.Null(Walk(player.Entity, CarrySlot.Back));
+            Assert.True(Math.Abs(player.Entity.Stats.GetBlended(Stats.WalkSpeed) - 1f) < 0.0001f,
+                "dropping the swapped carry must return the blended walkspeed to 1");
 
             Assert.NotNull(World.Api);
             await Task.CompletedTask;
