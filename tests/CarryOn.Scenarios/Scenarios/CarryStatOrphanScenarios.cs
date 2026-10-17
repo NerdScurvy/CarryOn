@@ -45,14 +45,17 @@ namespace CarryOn.Scenarios
                 $"premise: {code} must resolve and place in the sandbox");
         }
 
-        private Task ReconcileLive(int ticks = 15)
+        /// <summary>
+        /// Drives the carry-stat reconcile synchronously. The retired periodic sweep used to
+        /// clear a divergence within ~330 ms; the event model reconciles on join, on a live
+        /// recondition, and on demand, so a row triggers it explicitly instead of waiting on a
+        /// timer. This calls the internal <c>CarryHandler.ReconcileAllPlayers</c> seam (via
+        /// <c>InternalsVisibleTo</c>) — the same path the recondition event and
+        /// <c>/carryon-reconcile all</c> take.
+        /// </summary>
+        private void ReconcileNow()
         {
-            return World.Ticks(ticks);
-        }
-
-        private Task ReconcileLiveUntil(Func<bool> predicate, int timeoutTicks = 60)
-        {
-            return World.Until(predicate, timeoutTicks);
+            Mod.CarryHandler!.ReconcileAllPlayers();
         }
 
         private static EntityBehaviorHunger Saturate(ITestPlayer player)
@@ -321,7 +324,7 @@ namespace CarryOn.Scenarios
             Assert.False(CarryStatDivergence.HasCarrySlot(player.Entity, CarrySlot.Back));
             Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f, "phantom penalty present live");
 
-            await ReconcileLiveUntil(() => Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f, 60);
+            ReconcileNow();
 
             Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f);
             Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
@@ -342,7 +345,7 @@ namespace CarryOn.Scenarios
             Assert.False(CarryStatDivergence.HasCarrySlot(player.Entity, CarrySlot.Back));
             Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f);
 
-            await ReconcileLiveUntil(() => Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f, 60);
+            ReconcileNow();
 
             Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f);
             Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
@@ -378,7 +381,7 @@ namespace CarryOn.Scenarios
                 Assert.Equal(0.3f, CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
                 Assert.Equal(0.3f, EntityReload.TreeStat(player.Entity, Stats.HungerRate, CarrySlot.Hands));
 
-                await ReconcileLiveUntil(() => CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands) == null, 60);
+                ReconcileNow();
 
                 Assert.Null(CarryStatDivergence.Hunger(player.Entity, CarrySlot.Hands));
                 Assert.Null(EntityReload.TreeStat(player.Entity, Stats.HungerRate, CarrySlot.Hands));
@@ -409,7 +412,7 @@ namespace CarryOn.Scenarios
             Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
             Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f);
 
-            await ReconcileLiveUntil(() => Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f, 60);
+            ReconcileNow();
 
             Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f);
             Assert.NotNull(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));
@@ -432,7 +435,7 @@ namespace CarryOn.Scenarios
             Assert.True(Actions.PickUpIntoSlot(player.Entity, pos, CarrySlot.Back, out var f1) != null, $"pickup failed: {f1}");
             Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f);
 
-            await ReconcileLive(15);
+            ReconcileNow();
 
             Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 0.85f) < 0.0001f);
             await Task.CompletedTask;
@@ -476,7 +479,7 @@ namespace CarryOn.Scenarios
 
                 // Live reconcile clears both the walk phantom and the hunger phantom, on every
                 // slot, now that nothing is carried.
-                await ReconcileLiveUntil(() => Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f, 60);
+                ReconcileNow();
                 Assert.True(Math.Abs(EntityReload.WalkSpeed(player.Entity) - 1f) < 0.0001f);
                 Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Hands));
                 Assert.Null(CarryStatDivergence.Walk(player.Entity, CarrySlot.Back));

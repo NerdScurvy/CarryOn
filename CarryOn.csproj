@@ -59,6 +59,13 @@
         </Reference>
 		<ProjectReference Include="..\CarryOnLib\CarryOnLib.csproj" Private="false" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only seam: the scenario suite drives the event-driven carry-stat reconcile
+		     (CarryHandler.ReconcileAllPlayers) directly instead of waiting on a timer. The
+		     named assembly is the test project and never ships. -->
+		<InternalsVisibleTo Include="CarryOn.Scenarios" />
+	</ItemGroup>
 	
 	<ItemGroup Condition="'$(Configuration)' == 'Release'">
 		<None Include="UNLICENSE" CopyToOutputDirectory="PreserveNewest" />
