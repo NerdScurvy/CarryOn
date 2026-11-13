@@ -5,7 +5,7 @@
   "drawtype": "JSON",
   "shape": { "base": "game:block/basic/cube" },
   "textures": {
-    "all": { "base": "survival:block/wood-generic" }
+    "all": { "base": "game:block/wood-generic" }
   },
   "creativeinventory": {
     "general": [],
