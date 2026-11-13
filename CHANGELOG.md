@@ -9,8 +9,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 
 A focused bug-fix release candidate on top of v2.0.0-rc.1. Requires Vintage Story
 1.22.0 or newer and [CarryOnLib](https://mods.vintagestory.at/carryonlib)
-1.0.0-rc.1 (unchanged by this release), so it is a drop-in upgrade from rc.1 with
-no config or JSON changes. Back up worlds before updating.
+1.0.0-rc.2 (bumped from rc.1 by this release for condition-operator handling),
+so update CarryOnLib alongside CarryOn. No config or saved-data changes.
+Back up worlds before updating.
 
 ### Added
 
@@ -45,12 +46,34 @@ no config or JSON changes. Back up worlds before updating.
 - **Carried placeholder no longer logs a missing-texture warning.** Corrected the
   `carryon:carriedplaceholder` texture reference from the `survival:` domain to
   `game:` to prevent the `wood-generic.png` warning on world entry.
+- **No more `EvaluateDotNotationLogic - Key '' not found` warning spam at
+  startup.** The shipped BetterCrates / Extra Chests / Upgradable Storage
+  patches used `&&` in their `Back.enabledCondition` expressions; the
+  dot-notation evaluator splits on single `&`/`|`, so the doubled operators
+  produced empty segments that were logged as missing keys (120 times on a
+  dedicated server start with BetterCrates, GitHub #91) and evaluated as
+  `true`. The shipped patches now use the canonical single operators, and the
+  required CarryOnLib 1.0.0-rc.2 evaluator accepts both `&`/`&&` and `|`/`||`
+  spellings and ignores empty segments, so conditions in either spelling
+  evaluate without warnings.
+- **Carried cinnamon ferns now show their brown center and fern-specific
+  seasonal tint.** A cinnamon fern planted in a flowerpot or planter has
+  pre-coloured cinnamon-brown fertile fronds at its center and turns
+  cinnamon-orange in autumn; when carried it previously rendered uniformly
+  green with no center at all, because the fern render item pinned the var1
+  shape (the one variant without a center) and applied a single generic
+  foliage tint over the whole mesh. The carried plant now renders as two
+  meshes — fronds tinted with `seasonalCinnamonfern` plus the untinted brown
+  center — via `ignoreElements`/`selectiveElements` on the vanilla var2 shape.
+  The center shows whenever carried, independent of the pot's position-derived
+  variant. Render-only; no gameplay or data change.
 
 ### Internal
 
 - Test-only (not shipped with the mod): the ExampleMods suite was rewired onto the
   shared `CarryOnTestFixtures` mod, RackEmUp mold block-entity guard rows were
-  added, and the carry-stat reconcile landed with its scenario rows.
+  added, the carry-stat reconcile landed with its scenario rows, and new config
+  model / tree-serializer / migration / watchdog scenario coverage was added.
 
 ## [2.0.0-rc.1] - 2026-10-14
 
