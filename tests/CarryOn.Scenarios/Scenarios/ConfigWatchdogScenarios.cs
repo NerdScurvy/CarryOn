@@ -1149,5 +1149,141 @@ namespace CarryOn.Scenarios
                 Assert.Equal(1, ReloadedFromFileCount);
             }
         }
+
+        /// <summary>
+        /// Additional skeleton-boundary cases: a parseable empty object and a config with only
+        /// empty section shells carry no settable content and must be rejected without changing
+        /// the running config or rewriting the file.
+        /// </summary>
+        [Trait("summary", "A parseable empty object and all-empty section shells are rejected as skeleton config writes.")]
+        [Trait("pins", "Skeleton rejection covers empty JSON objects and configs whose sections are all empty shells.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task SkeletonWarning_EmptyObjectAndAllEmptySections_Rejected()
+        {
+            Assert.NotNull(World.Api);
+            await SelfSeedBaselineAsync();
+
+            var emptyObject = "{}";
+            var warnings = await CaptureWarningsAsync(emptyObject);
+            Assert.False(Mod.Config.Carryables.Chest, "Empty JSON object must not clobber existing config");
+            Assert.Equal(SeedSpeed, Mod.Config.CarryOptions.InteractSpeedMultiplier);
+            Assert.Equal(Encoding.UTF8.GetBytes(emptyObject), ReadConfigBytes());
+            Assert.Contains(warnings, w => NamesBothSkeletonReasons(w)
+                && w.Contains("keeping current config", StringComparison.OrdinalIgnoreCase));
+
+            await World.Ticks(20); // reopen debounce window
+            await SelfSeedBaselineAsync();
+
+            var allEmptyShells = $$"""
+                {
+                  "ConfigVersion": {{CarryCodes.CurrentConfigVersion}},
+                  "Carryables": {},
+                  "CarryOptions": {}
+                }
+                """;
+            var shellWarnings = await CaptureWarningsAsync(allEmptyShells);
+            Assert.False(Mod.Config.Carryables.Chest, "All-empty section shells must not clobber existing config");
+            Assert.Equal(SeedSpeed, Mod.Config.CarryOptions.InteractSpeedMultiplier);
+            Assert.Equal(Encoding.UTF8.GetBytes(allEmptyShells), ReadConfigBytes());
+            Assert.Contains(shellWarnings, w => NamesBothSkeletonReasons(w)
+                && w.Contains("keeping current config", StringComparison.OrdinalIgnoreCase));
+
+            Assert.NotNull(World.Api);
+        }
+
+        /// <summary>
+        /// Dropped-section warnings report only sections whose applied values differ from
+        /// defaults; omitted sections already at defaults and <c>ConfigVersion</c> are not named.
+        /// </summary>
+        [Trait("summary", "Dropped-section warnings omit sections already at defaults and never name ConfigVersion.")]
+        [Trait("pins", "The differential warning reports only genuinely customized sections that the reload would reset.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task DifferentialWarning_SkipsDefaultSections_AndConfigVersion()
+        {
+            Assert.NotNull(World.Api);
+            await SelfSeedBaselineAsync();
+
+            // After self-seed, Carryables.Chest and CarryOptions.InteractSpeedMultiplier are customized,
+            // while sections such as CarryablesOnBack remain at defaults. Omitting both customized and
+            // default-equal sections must report only the customized ones.
+            var partial = $$"""
+                {
+                  "ConfigVersion": {{CarryCodes.CurrentConfigVersion}},
+                  "DebuggingOptions": {
+                    "LoggingEnabled": true
+                  }
+                }
+                """;
+            var warnings = await CaptureWarningsAsync(partial);
+            var diff = warnings.FirstOrDefault(w => w.Contains("missing the", StringComparison.OrdinalIgnoreCase)
+                && w.Contains("reset to defaults", StringComparison.OrdinalIgnoreCase));
+
+            Assert.NotNull(diff);
+            Assert.Contains("Carryables", diff!, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("CarryOptions", diff, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("CarryablesOnBack", diff, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Interactables", diff, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("ConfigVersion", diff, StringComparison.OrdinalIgnoreCase);
+
+            Assert.True(Mod.Config.DebuggingOptions.LoggingEnabled, "The partial payload must still apply");
+            Assert.Equal(1.0f, Mod.Config.CarryOptions.InteractSpeedMultiplier);
+            Assert.True(Mod.Config.Carryables.Chest);
+            Assert.True(Mod.Config.CarryablesOnBack.Barrel, "Omitted default-equal section remains at defaults");
+            Assert.NotNull(World.Api);
+        }
+
+        /// <summary>
+        /// Mode A pending-restart attribution remains accurate for a combined behavior-surface
+        /// change that includes both a section and a hybrid <c>CarryOptions</c> key.
+        /// </summary>
+        [Trait("summary", "A combined Mode A behavior-surface edit names the changed section and CarryOptions key and includes the immediately-live-effects note.")]
+        [Trait("pins", "Pending-restart attribution remains accurate for multi-key and mixed section/key behavior-surface changes.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task WatcherReload_ModeACombinedBehaviorChanges_WarnsAccurately()
+        {
+            Assert.NotNull(World.Api);
+            await SelfSeedBaselineAsync();
+
+            ITestPlayer player = await JoinPlayer("Tester");
+            player.Client.Clear();
+
+            var combined = $$"""
+                {
+                  "ConfigVersion": {{CarryCodes.CurrentConfigVersion}},
+                  "Carryables": {
+                    "Chest": false
+                  },
+                  "Interactables": {
+                    "Door": false
+                  },
+                  "CarryOptions": {
+                    "InteractSpeedMultiplier": {{SeedSpeed.ToString("0.0###", System.Globalization.CultureInfo.InvariantCulture)}},
+                    "PickupGroundStorageBagWhileCarrying": false
+                  }
+                }
+                """;
+            WriteConfig(combined);
+            await WaitForConfigAsync(
+                c => !c.Interactables.Door && !c.CarryOptions.PickupGroundStorageBagWhileCarrying,
+                "combined behavior-surface changes apply to the live config");
+            await World.Ticks(2);
+
+            var warning = player.Client.ChatLines().FirstOrDefault(l =>
+                l.Contains("This reload changes", StringComparison.OrdinalIgnoreCase)
+                && l.Contains("Interactables", StringComparison.OrdinalIgnoreCase)
+                && l.Contains("CarryOptions.PickupGroundStorageBagWhileCarrying", StringComparison.OrdinalIgnoreCase));
+            Assert.NotNull(warning);
+            Assert.True(
+                warning!.Contains("immediately-live effects", StringComparison.OrdinalIgnoreCase),
+                $"Combined warning must include the immediately-live-effects note; line was: {warning}");
+            Assert.True(
+                warning.Contains("next server start", StringComparison.OrdinalIgnoreCase),
+                $"Combined warning must state restart requirement; line was: {warning}");
+
+            Assert.NotNull(World.Api);
+        }
     }
 }
