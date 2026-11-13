@@ -23,8 +23,8 @@ no config or JSON changes. Back up worlds before updating.
 
 - **A live config recondition no longer breaks carry on a block whose surviving
   carryable changes shape.** With `DebuggingOptions.ReconditionOnConfigChange`
-  enabled, changing a setting that swaps which carryable a block uses — for
-  example turning `Carryables.MoldRack` off while RackEmUp is installed — could
+  enabled, changing a setting that swaps which carryable a block uses - for
+  example turning `Carryables.MoldRack` off while RackEmUp is installed - could
   leave the client with no carryable behavior for that block, so pickup and rack
   transfers silently did nothing until the player reconnected. The reverse change
   could leave the client holding both the old and the new behavior, so the block
@@ -42,6 +42,9 @@ no config or JSON changes. Back up worlds before updating.
   demand via `/carryon-reconcile`; re-apply is per-entry and idempotent, and only
   `carryon:<slot>` keys are read or written, so another mod's `walkspeed`
   modifiers are untouched.
+- **Carried placeholder no longer logs a missing-texture warning.** Corrected the
+  `carryon:carriedplaceholder` texture reference from the `survival:` domain to
+  `game:` to prevent the `wood-generic.png` warning on world entry.
 
 ### Internal
 
