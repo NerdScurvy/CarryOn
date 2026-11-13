@@ -238,7 +238,7 @@ Empty/whitespace conditions mean "no condition" and are never treated as conditi
 **Composite conditions** are supported by the dot-notation evaluator (real patches):
 
 ```json
-"enabledCondition": "carryon.Carryables.Chest&&carryon.CarryOptions.AllowHighCapacityStorageOnBack"
+"enabledCondition": "carryon.Carryables.Chest&carryon.CarryOptions.AllowHighCapacityStorageOnBack"
 "enabledCondition": "carryon.Carryables.Clutter&carryon.Carryables.Bookshelf"
 ```
 
