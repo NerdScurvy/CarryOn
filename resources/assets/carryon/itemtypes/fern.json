@@ -11,6 +11,14 @@
 		}
 	],
 	"shapeByType": {
+		"fern-cinnamonfern-large": {
+			"base": "game:block/plant/fern/cinnamonfern/planter/var2",
+			"ignoreElements": [ "center-untinted" ]
+		},
+		"fern-cinnamonfern": {
+			"base": "game:block/plant/fern/cinnamonfern/flowerpot/var2",
+			"ignoreElements": [ "center-untinted" ]
+		},
 		"*-large": {"base": "game:block/plant/fern/{type}/planter/var1"},
 		"*": {"base": "game:block/plant/fern/{type}/flowerpot/var1"}
 	},

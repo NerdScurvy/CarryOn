@@ -404,6 +404,21 @@
 				}
 			]
 		},
+		"planted-fern-cinnamonfern": {
+			"extends": "planted-double",
+			"overrides": [
+				{
+					"id": "plant1",
+					"item": "carryon:fern-cinnamonfern",
+					"climateTintMap": "climatePlantTint",
+					"seasonalTintMap": "seasonalCinnamonfern"
+				},
+				{
+					"id": "plant2",
+					"item": "carryon:fern-center-cinnamonfern"
+				}
+			]
+		},
 		"planted-croton": {
 			"extends": "planted"
 		},
