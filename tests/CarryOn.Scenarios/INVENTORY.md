@@ -3,13 +3,13 @@
 
 ## Totals
 
-320 tests across 71 classes: 65 Atlas-boot classes, 6 plain test classes.
+338 tests across 73 classes: 65 Atlas-boot classes, 8 plain test classes.
 23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 318/318 with `summary`, 318/318 with `pins`, 318/318 with `role`.
-Classes: 71/71 with `area`, 71/71 with `summary`.
+Rows: 336/336 with `summary`, 336/336 with `pins`, 336/336 with `role`.
+Classes: 73/73 with `area`, 73/73 with `summary`.
 
 ## Class list
 
@@ -18,6 +18,8 @@ Classes: 71/71 with `area`, 71/71 with `summary`.
 | BackpackCompensationScenarios | Smoke | 4 | Atlas | Hidden-backpack compensation rows: BackpackTypes round-trips through the world-config tree (custom mapping, absent key, explicit empty) and BackpackSelectionMode.None resolves the no-backpack group rather than falling through the selection switch default. | - |
 | BootLatchedModeScenarios | Config reload | 4 | Atlas | Boot-latch rows: a session that boots Mode A stays Mode A for its whole life, so a file edit cannot opt a running server into live reconditioning. | fixtures/WatchdogConfig |
 | CarryModifierStatScenarios | Recondition | 18 | Atlas | Per-block walk-speed and hunger-rate stat rows: pickup writes the modifier a carryable patch declares onto the slot-scoped entity stat, slot flags gate each write, config overrides beat the patch, swap and drop retarget or clear entries, and saturation gates the hunger write. | fixtures/CrateOnBackConfig |
+| CarryOnConfigModelScenarios | Config | 8 | Plain | CarryOnConfig model behavior: slot-default backfilling, behavior-surface signature contract, backpack mapping/cache semantics, and backpack transform-group validation warnings. | - |
+| CarryOnConfigTreeSerializerScenarios | Config | 4 | Plain | CarryOnConfig tree serializer round-trips: nested modifier overrides/multipliers, carryable report settings, section defaults, and backpack type semantics. | - |
 | CarryStatOrphanScenarios | Recondition | 12 | Atlas | Reload-seam and discriminator rows for the carry walk-speed and hunger-rate stat entries: what survives the engine save/load boundary, and the documented live penalty values that separate a real carry from an orphan. | fixtures/CrateOnBackConfig |
 | CarryabilitySyncPayloadScenarios | Sync/Network | 2 | Atlas | Carryability sync transport rows: a poisoned PropertiesJson snapshot reaches the client over the mod channel and a well-formed multi-entry snapshot crosses it intact, transport only because the client-side handler cannot run on a headless server. | - |
 | CarryablesOnBackBootOffScenarios | Recondition | 1 | Atlas | Mode B boot-off rows for the CarryablesOnBack toggle: the fixture boots with CarryablesOnBack.Barrel=false so the boot pass strips the barrel's Back slot, and a later flip to true must restore it. | fixtures/OnBackBarrelOffConfig |
@@ -25,7 +27,7 @@ Classes: 71/71 with `area`, 71/71 with `summary`.
 | ClaimEdgeStraddleScenarios | Claims/Permissions | 4 | Atlas | Seeded with trunk carrying enabled, a two-cell trunk straddles a player-owned claim edge in both orientations, and the rows assert the whole-footprint permission gate is deliberately stricter than vanilla, keeping the vanilla comparator as documentation of the divergence. | fixtures/TrunkConfig |
 | ClaimFootprintSignScenarios | Claims/Permissions | 7 | Atlas | Seeded with trunk and wall-sign carrying enabled on a combined fixture, regression rows for the claim-overlap fix assert whole-footprint permission over trunk dummy cells and attached signs at rotated offsets, with sign capture filtered per cell and no grandfathering of later claims. | fixtures/TrunkSignConfig |
 | ClaimPermissionScenarios | Claims/Permissions | 5 | Atlas | An in-scenario player-owned claim guards spawn with survival forced, and the rows assert carry pickup and place-down on claimed land track the vanilla claim answers: denied for strangers, allowed for the owner and explicitly granted members. | - |
-| ConfigMigrationScenarios | Config seeding | 10 | Atlas | Config migration chain rows: each legacy or partial JSON document is deserialized through the production model and upgraded, and the row asserts the resulting section shape and current ConfigVersion. | - |
+| ConfigMigrationScenarios | Config seeding | 16 | Atlas | Config migration chain rows: each legacy or partial JSON document is deserialized through the production model and upgraded, and the row asserts the resulting section shape and current ConfigVersion. | - |
 | ConfigModeFlagScenarios | Recondition | 2 | Atlas | Mode A/B model-surface rows with no fixture: the ReconditionOnConfigChange flag defaults false and round-trips through the world-config tree, and the behavior-surface signature ignores non-behavior scalars while reacting to carryability flips. | - |
 | ConfigSeedingScenarios | Config seeding | 2 | Atlas | Seeds ModConfig before boot so a config-disabled carryable is rejected end to end while an enabled one still works, proving the seed reaches the loaded model and world config tree. | fixtures/ModConfig |
 | ConfigWatchdogDisabledScenarios | Config reload | 2 | Atlas | Watcher-disabled config rows: with the file watcher boot-disabled a config edit does not hot-reload, and /carryon-reload is the only path into the reload, so a Mode A session's command reload stays Mode A. | fixtures/WatchdogDisabledConfig |
@@ -185,6 +187,52 @@ Fixture: fixtures/CrateOnBackConfig
   Swapping a hands carry to the back removes the hands entry and re-resolves the back entry to -0.15; dropping it returns the blended walkspeed to 1.
   pins: A swap leaves no residue in the source slot and re-targets the destination entry.
 
+### CarryOnConfigModelScenarios - Config, Plain, 8 row(s)
+
+Fixture: -
+
+- ``EnsureSlotDefaults_FillsMissingSlots_WithoutOverwritingProvidedValues`` *(Fact - 1 row(s))* — [regression]
+  EnsureSlotDefaults backfills missing slot defaults for walk speed and hunger rate without overwriting provided values.
+  pins: Explicit slot overrides survive default backfilling.
+- ``EnsureSlotDefaults_IsSafe_WhenModifierSectionsAreMissing`` *(Fact - 1 row(s))* — [regression]
+  EnsureSlotDefaults is a no-op when modifier override sections are missing.
+  pins: Slot-default backfilling must not require populated modifier sections.
+- ``ComputeBehaviorSurfaceSignature_ChangesForBehaviorSurfaceEdits`` *(Fact - 1 row(s))* — [regression]
+  ComputeBehaviorSurfaceSignature changes for edits to carryables, interactables, filters, and behavior-surface carry options.
+  pins: Behavior-relevant config edits invalidate the behavior-surface signature.
+- ``ComputeBehaviorSurfaceSignature_IgnoresNonBehaviorEdits`` *(Fact - 1 row(s))* — [regression]
+  ComputeBehaviorSurfaceSignature ignores non-behavior edits such as speeds, debug flags, backpack mappings, and config version.
+  pins: Non-behavior config edits do not invalidate the behavior-surface signature.
+- ``BackpackMapping_FlattensTypes_RebuildsAfterInvalidation_AndFirstMappingWins`` *(Fact - 1 row(s))* — [regression]
+  BackpackMapping flattens BackpackTypes, rebuilds after cache invalidation, and preserves first-mapping-wins for duplicate codes.
+  pins: Backpack mapping cache reflects current BackpackTypes and duplicate-code precedence.
+- ``BackpackMapping_AllowsExplicitEmptyMapping`` *(Fact - 1 row(s))* — [regression]
+  An explicitly empty BackpackTypes map yields an empty BackpackMapping.
+  pins: Explicitly empty backpack configuration is preserved instead of falling back to defaults.
+- ``ValidateBackpackTransformGroups_WarnsOnlyForUnknownTypes`` *(Fact - 1 row(s))* — [regression]
+  ValidateBackpackTransformGroups warns only for unknown non-empty BackpackTypes keys.
+  pins: Known and blank backpack type entries do not produce transform-group warnings.
+- ``ValidateBackpackTransformGroups_NoWarning_ForKnownEmptyOrNullInputs`` *(Fact - 1 row(s))* — [regression]
+  ValidateBackpackTransformGroups emits no warnings for known types, empty maps, or null logger/config cases.
+  pins: Backpack transform-group validation is tolerant of known, empty, and null-safe inputs.
+
+### CarryOnConfigTreeSerializerScenarios - Config, Plain, 4 row(s)
+
+Fixture: -
+
+- ``CarryModifiers_RoundTrip_NestedOverridesMultipliers_AndApplySlotDefaults`` *(Fact - 1 row(s))* — [regression]
+  CarryWalkSpeed and CarryHungerRate nested overrides and multipliers round-trip through the config tree with slot-default backfilling on read.
+  pins: Tree serialization preserves nested modifier overrides/multipliers, skips whitespace-key entries, and applies slot defaults when reading.
+- ``CarryableReport_RoundTripsValues_AndInvalidEnumsOrMissingFieldsKeepDefaults`` *(Fact - 1 row(s))* — [regression]
+  CarryableReport settings round-trip through the config tree and invalid or missing report fields fall back to defaults.
+  pins: Tree serialization preserves carryable report settings and tolerates invalid enum strings, missing fields, and absent report nodes.
+- ``RootSections_RoundTrip_AndAbsentSectionsKeepDefaults`` *(Fact - 1 row(s))* — [regression]
+  Representative root config sections round-trip through the config tree and absent sections keep defaults.
+  pins: Tree serialization round-trips key root sections and does not require every section to be present when reading.
+- ``BackpackTypes_KeyAbsentKeepsDefault_PresentEmptyIsPreserved`` *(Fact - 1 row(s))* — [regression]
+  BackpackTypes absence keeps defaults but a present empty section round-trips as explicitly empty.
+  pins: Tree serialization distinguishes absent BackpackTypes from an explicit empty BackpackTypes section.
+
 ### CarryStatOrphanScenarios - Recondition, Atlas, 12 row(s)
 
 Fixture: fixtures/CrateOnBackConfig
@@ -338,7 +386,7 @@ Fixture: -
   A stranger explicitly granted BuildOrBreak through the claim's permitted-player list picks up and places down inside the claim, with the vanilla comparator agreeing.
   pins: The permission lever is claim data (grants), not just ownership.
 
-### ConfigMigrationScenarios - Config seeding, Atlas, 10 row(s)
+### ConfigMigrationScenarios - Config seeding, Atlas, 16 row(s)
 
 Fixture: -
 
@@ -372,6 +420,24 @@ Fixture: -
 - ``M121_CarryHungerRate_DeserializesWithFlagsAndOverrides`` — [regression]
   The CarryHungerRate section deserializes with both slot flags, the saturation gate, and a per-block override list whose slot pair and slot defaults are intact.
   pins: The CarryHungerRate flags, saturation gate, and override list round-trip through the model.
+- ``M131_V3_SpeedPenaltyAndSprintFlags_Migrate`` — [regression]
+  v3 IgnoreCarrySpeedPenalty and AllowSprintWhileCarrying map to CarryWalkSpeed enabled and sprint flags.
+  pins: The v3 speed-penalty and sprint booleans migrate with their slot-specific semantics.
+- ``M132_V3_WalkSpeedOverrides_TokenFormsAndPartialDefaults`` — [regression]
+  v3 WalkSpeedOverrides accepts scalar and partial object slot forms and preserves partial SlotDefaults.
+  pins: The v3 override token forms and partial slot defaults migrate without data loss.
+- ``M141_V2_BackSlotMoves_GuardedAndChained`` — [regression]
+  v2 CarryOptions back-slot keys move to CarryablesOnBack, and the v2 migration guard prevents reapplying them.
+  pins: The v2 back-slot move is guarded by ConfigVersion and chained upgrades preserve unrelated v2 values.
+- ``M151_V5ToV6_PreventSwapMergeCases`` — [regression]
+  v5->v6 merges missing PreventSwapFromBackOnTarget defaults, preserves custom targets, and avoids case-insensitive duplicates.
+  pins: The v5->v6 prevent-swap merge handles null, empty, partial, custom-only, and mixed-case default entries.
+- ``M161_V1LegacyFlatConfig_BroaderKeyCoverage`` — [regression]
+  Flat legacy configs map additional carryable, interactable, option, and filter keys onto structured sections.
+  pins: The v1 flat legacy table migrates representative keys from multiple structured sections.
+- ``M171_Upgrade_Invariants_IdempotentAndFutureVersionPassthrough`` — [regression]
+  Upgrade is idempotent at the current version and leaves above-current configs unchanged.
+  pins: Already-current configs remain stable and future-version configs are not normalized or mutated by UpgradeVersion.
 
 ### ConfigModeFlagScenarios - Recondition, Atlas, 2 row(s)
 

@@ -63,6 +63,13 @@ namespace CarryOn.Scenarios
             Assembly.LoadFrom(modDll);
         }
 
+        /// <summary>
+        /// Nested carry modifier overrides and multipliers round-trip through the tree
+        /// serializer and missing slot defaults are backfilled on read.
+        /// </summary>
+        [Trait("summary", "CarryWalkSpeed and CarryHungerRate nested overrides and multipliers round-trip through the config tree with slot-default backfilling on read.")]
+        [Trait("pins", "Tree serialization preserves nested modifier overrides/multipliers, skips whitespace-key entries, and applies slot defaults when reading.")]
+        [Trait("role", "regression")]
         [Fact]
         public void CarryModifiers_RoundTrip_NestedOverridesMultipliers_AndApplySlotDefaults()
         {
@@ -158,6 +165,13 @@ namespace CarryOn.Scenarios
             Assert.Equal(0.5f, metal.Back);
         }
 
+        /// <summary>
+        /// Carryable report settings round-trip, while invalid enum strings and missing fields
+        /// fall back to safe defaults and an absent node keeps defaults.
+        /// </summary>
+        [Trait("summary", "CarryableReport settings round-trip through the config tree and invalid or missing report fields fall back to defaults.")]
+        [Trait("pins", "Tree serialization preserves carryable report settings and tolerates invalid enum strings, missing fields, and absent report nodes.")]
+        [Trait("role", "regression")]
         [Fact]
         public void CarryableReport_RoundTripsValues_AndInvalidEnumsOrMissingFieldsKeepDefaults()
         {
@@ -212,6 +226,13 @@ namespace CarryOn.Scenarios
             Assert.Equal(ReportMode.Full, roundNoReport.DebuggingOptions.CarryableReport.ReportMode);
         }
 
+        /// <summary>
+        /// Representative root config sections round-trip, and absent sections in a minimal
+        /// tree keep model defaults.
+        /// </summary>
+        [Trait("summary", "Representative root config sections round-trip through the config tree and absent sections keep defaults.")]
+        [Trait("pins", "Tree serialization round-trips key root sections and does not require every section to be present when reading.")]
+        [Trait("role", "regression")]
         [Fact]
         public void RootSections_RoundTrip_AndAbsentSectionsKeepDefaults()
         {
@@ -259,6 +280,13 @@ namespace CarryOn.Scenarios
             Assert.Equal(defaults.DebuggingOptions.LoggingEnabled, fromMinimal.DebuggingOptions.LoggingEnabled);
         }
 
+        /// <summary>
+        /// An absent BackpackTypes key keeps default mappings, while a present empty section
+        /// is preserved as explicitly empty.
+        /// </summary>
+        [Trait("summary", "BackpackTypes absence keeps defaults but a present empty section round-trips as explicitly empty.")]
+        [Trait("pins", "Tree serialization distinguishes absent BackpackTypes from an explicit empty BackpackTypes section.")]
+        [Trait("role", "regression")]
         [Fact]
         public void BackpackTypes_KeyAbsentKeepsDefault_PresentEmptyIsPreserved()
         {

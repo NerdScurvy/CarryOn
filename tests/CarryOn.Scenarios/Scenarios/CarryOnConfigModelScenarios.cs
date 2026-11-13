@@ -101,6 +101,13 @@ namespace CarryOn.Scenarios
             public event LogEntryDelegate? EntryAdded { add { } remove { } }
         }
 
+        /// <summary>
+        /// EnsureSlotDefaults fills only missing walk-speed and hunger-rate slot defaults and
+        /// preserves explicitly provided values.
+        /// </summary>
+        [Trait("summary", "EnsureSlotDefaults backfills missing slot defaults for walk speed and hunger rate without overwriting provided values.")]
+        [Trait("pins", "Explicit slot overrides survive default backfilling.")]
+        [Trait("role", "regression")]
         [Fact]
         public void EnsureSlotDefaults_FillsMissingSlots_WithoutOverwritingProvidedValues()
         {
@@ -118,6 +125,12 @@ namespace CarryOn.Scenarios
             Assert.Equal(Defaults.HungerRateModifier[CarrySlot.Back], config.CarryHungerRate.ModifierOverrides.SlotDefaults.Back);
         }
 
+        /// <summary>
+        /// EnsureSlotDefaults tolerates missing modifier sections instead of throwing.
+        /// </summary>
+        [Trait("summary", "EnsureSlotDefaults is a no-op when modifier override sections are missing.")]
+        [Trait("pins", "Slot-default backfilling must not require populated modifier sections.")]
+        [Trait("role", "regression")]
         [Fact]
         public void EnsureSlotDefaults_IsSafe_WhenModifierSectionsAreMissing()
         {
@@ -130,6 +143,12 @@ namespace CarryOn.Scenarios
             Assert.Null(ex);
         }
 
+        /// <summary>
+        /// Behavior-surface edits that affect conditioning change the signature.
+        /// </summary>
+        [Trait("summary", "ComputeBehaviorSurfaceSignature changes for edits to carryables, interactables, filters, and behavior-surface carry options.")]
+        [Trait("pins", "Behavior-relevant config edits invalidate the behavior-surface signature.")]
+        [Trait("role", "regression")]
         [Fact]
         public void ComputeBehaviorSurfaceSignature_ChangesForBehaviorSurfaceEdits()
         {
@@ -160,6 +179,12 @@ namespace CarryOn.Scenarios
             Assert.NotEqual(baseline, highCapacityBack.ComputeBehaviorSurfaceSignature());
         }
 
+        /// <summary>
+        /// Non-behavior edits do not change the behavior-surface signature.
+        /// </summary>
+        [Trait("summary", "ComputeBehaviorSurfaceSignature ignores non-behavior edits such as speeds, debug flags, backpack mappings, and config version.")]
+        [Trait("pins", "Non-behavior config edits do not invalidate the behavior-surface signature.")]
+        [Trait("role", "regression")]
         [Fact]
         public void ComputeBehaviorSurfaceSignature_IgnoresNonBehaviorEdits()
         {
@@ -197,6 +222,13 @@ namespace CarryOn.Scenarios
             Assert.Equal(baseline, version.ComputeBehaviorSurfaceSignature());
         }
 
+        /// <summary>
+        /// BackpackMapping flattens type entries, rebuilds after invalidation, and keeps the
+        /// first mapping for duplicate codes.
+        /// </summary>
+        [Trait("summary", "BackpackMapping flattens BackpackTypes, rebuilds after cache invalidation, and preserves first-mapping-wins for duplicate codes.")]
+        [Trait("pins", "Backpack mapping cache reflects current BackpackTypes and duplicate-code precedence.")]
+        [Trait("role", "regression")]
         [Fact]
         public void BackpackMapping_FlattensTypes_RebuildsAfterInvalidation_AndFirstMappingWins()
         {
@@ -222,6 +254,12 @@ namespace CarryOn.Scenarios
             Assert.Equal("satchel", config.BackpackMapping["game:satchel"]);
         }
 
+        /// <summary>
+        /// An explicitly empty BackpackTypes map produces an empty backpack mapping.
+        /// </summary>
+        [Trait("summary", "An explicitly empty BackpackTypes map yields an empty BackpackMapping.")]
+        [Trait("pins", "Explicitly empty backpack configuration is preserved instead of falling back to defaults.")]
+        [Trait("role", "regression")]
         [Fact]
         public void BackpackMapping_AllowsExplicitEmptyMapping()
         {
@@ -235,6 +273,12 @@ namespace CarryOn.Scenarios
             Assert.Empty(config.BackpackMapping);
         }
 
+        /// <summary>
+        /// Backpack transform-group validation warns only for unknown non-empty type names.
+        /// </summary>
+        [Trait("summary", "ValidateBackpackTransformGroups warns only for unknown non-empty BackpackTypes keys.")]
+        [Trait("pins", "Known and blank backpack type entries do not produce transform-group warnings.")]
+        [Trait("role", "regression")]
         [Fact]
         public void ValidateBackpackTransformGroups_WarnsOnlyForUnknownTypes()
         {
@@ -256,6 +300,12 @@ namespace CarryOn.Scenarios
             Assert.DoesNotContain("small", warning, StringComparison.Ordinal);
         }
 
+        /// <summary>
+        /// Backpack transform-group validation is silent for known, empty, or null-safe inputs.
+        /// </summary>
+        [Trait("summary", "ValidateBackpackTransformGroups emits no warnings for known types, empty maps, or null logger/config cases.")]
+        [Trait("pins", "Backpack transform-group validation is tolerant of known, empty, and null-safe inputs.")]
+        [Trait("role", "regression")]
         [Fact]
         public void ValidateBackpackTransformGroups_NoWarning_ForKnownEmptyOrNullInputs()
         {
