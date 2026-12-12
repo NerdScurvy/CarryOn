@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Atlas.XUnit;
 using CarryOn.API.Common.Models;
@@ -51,8 +50,8 @@ namespace CarryOn.Scenarios
         // Aftermath observation: tick in windows and trace after each one,
         // so the vanilla block simulation's reaction is visible in the row's
         // failure output while the end-state assert is being pinned.
-        private const int AftermathWindows = 8;
-        private const int TicksPerWindow = 25;
+        // (Window constants, the cell/trace scans, and the settle loop live
+        // on the shared base - the attachment class uses them too.)
 
         /// <summary>
         /// U1 - the behavior discriminator any placement-stability gate would
@@ -690,64 +689,9 @@ namespace CarryOn.Scenarios
             AssertSolidBelow(cell);
         }
 
-        private static bool IsSameCell(BlockPos a, BlockPos b)
-            => a.X == b.X && a.Y == b.Y && a.Z == b.Z;
-
-        /// <summary>Lists cells within the box whose block code's first part matches.</summary>
-        private List<BlockPos> CellsAroundWithFirstPart(BlockPos center, int radius, int yRadius, string firstCodePart)
-        {
-            var found = new List<BlockPos>();
-            var accessor = World.Api.World.BlockAccessor;
-            for (int dx = -radius; dx <= radius; dx++)
-            for (int dy = -yRadius; dy <= yRadius; dy++)
-            for (int dz = -radius; dz <= radius; dz++)
-            {
-                var pos = new BlockPos(center.X + dx, center.Y + dy, center.Z + dz);
-                if (accessor.GetBlock(pos).Code?.FirstCodePart() == firstCodePart) found.Add(pos);
-            }
-            return found;
-        }
-
-        private static string FormatCells(List<BlockPos> cells)
-        {
-            if (cells.Count == 0) return "none";
-            var parts = new List<string>(cells.Count);
-            foreach (var cell in cells) parts.Add($"{cell.X},{cell.Y},{cell.Z}");
-            return string.Join(" | ", parts);
-        }
-
-        /// <summary>
-        /// One line of the aftermath trace: where the dropped block's family
-        /// sits, how many item entities are near, and any other entities in
-        /// the area - a vanilla falling-block entity would surface here.
-        /// </summary>
-        private string DescribeDropoutAround(BlockPos center, string firstCodePart)
-        {
-            var cells = CellsAroundWithFirstPart(center, 6, 4, firstCodePart);
-            var others = new List<string>();
-            foreach (var e in World.Api.World.LoadedEntities.Values)
-            {
-                var code = e.Code?.ToString() ?? "";
-                if (code.Length == 0) continue;
-                if (code == CarriedBlockEntityCode || code == ItemEntityCode || code == "game:player") continue;
-                var p = e.Pos.AsBlockPos;
-                if (Math.Abs(p.X - center.X) <= 6 && Math.Abs(p.Y - center.Y) <= 6 && Math.Abs(p.Z - center.Z) <= 6)
-                    others.Add($"{code}@{p.X},{p.Y},{p.Z}");
-            }
-            return $"blocks[{FormatCells(cells)}] items={CountItemEntitiesAround(center, 6)} others[{string.Join(" | ", others)}]";
-        }
-
-        /// <summary>Ticks the world in windows, tracing the aftermath after each window.</summary>
-        private async Task<List<string>> SettleAndTraceAsync(BlockPos center, string firstCodePart)
-        {
-            var trace = new List<string>();
-            for (int window = 0; window < AftermathWindows; window++)
-            {
-                await World.Ticks(TicksPerWindow);
-                trace.Add($"{(window + 1) * TicksPerWindow}t: {DescribeDropoutAround(center, firstCodePart)}");
-            }
-            return trace;
-        }
+        // The aftermath-observation helpers (cell scans, trace, settle loop,
+        // IsSameCell) live on the shared base - the attachment class uses
+        // them too.
 
         private void AssertInsideBasin(BlockPos p, BlockPos basinMin)
         {

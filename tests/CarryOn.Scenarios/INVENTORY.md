@@ -3,18 +3,19 @@
 
 ## Totals
 
-357 tests across 78 classes: 70 Atlas-boot classes, 8 plain test classes.
+361 tests across 79 classes: 71 Atlas-boot classes, 8 plain test classes.
 23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 355/355 with `summary`, 355/355 with `pins`, 355/355 with `role`.
-Classes: 78/78 with `area`, 78/78 with `summary`.
+Rows: 359/359 with `summary`, 359/359 with `pins`, 359/359 with `role`.
+Classes: 79/79 with `area`, 79/79 with `summary`.
 
 ## Class list
 
 | Class | Area | Rows | Kind | Summary | Fixture |
 |---|---|---|---|---|---|
+| AttachmentSupportDropScenarios | Drop | 4 | Atlas | Dropped carried blocks that need wall support: with the opt-in attachment carryables seeded, lone sign, torch holder and mold rack drops land standing in the open with no wall behind them, and the rows trace what the vanilla block simulation does with the placed blocks. | fixtures/AttachmentCarryConfig |
 | BackpackCompensationScenarios | Smoke | 4 | Atlas | Hidden-backpack compensation rows: BackpackTypes round-trips through the world-config tree (custom mapping, absent key, explicit empty) and BackpackSelectionMode.None resolves the no-backpack group rather than falling through the selection switch default. | - |
 | BootLatchedModeScenarios | Config reload | 4 | Atlas | Boot-latch rows: a session that boots Mode A stays Mode A for its whole life, so a file edit cannot opt a running server into live reconditioning. | fixtures/WatchdogConfig |
 | CarryModifierStatScenarios | Recondition | 18 | Atlas | Per-block walk-speed and hunger-rate stat rows: pickup writes the modifier a carryable patch declares onto the slot-scoped entity stat, slot flags gate each write, config overrides beat the patch, swap and drop retarget or clear entries, and saturation gates the hunger write. | fixtures/CrateOnBackConfig |
@@ -95,6 +96,26 @@ Classes: 78/78 with `area`, 78/78 with `summary`.
 | RendererLifecycleWiringTests | Client/Renderer | 2 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll metadata and walks the call graph to assert a renderer teardown or runtime-toggle invalidation is wired, with no server boot and no client render path executed. | - |
 
 ## Rows
+
+### AttachmentSupportDropScenarios - Drop, Atlas, 4 row(s)
+
+Fixture: fixtures/AttachmentCarryConfig
+
+- ``LoneSignPickupIntoHands_WithAttachmentCarryEnabled`` — [premise]
+  With the fixture enabling sign, torch holder and mold rack carrying, a lone wall sign picks up into the hands carry and consumes its fixture cell.
+  pins: The opt-in attachment carryables are live under the seeded config, and the lone-sign acquire path works end to end.
+- ``LoneSignDrop_PlacesStandingWithNoWall_ThenStays`` — [coverage]
+  A dropped lone wall sign lands standing on the drop-spot cell with no wall behind it, and stays there through the settle window.
+  pins: The drop placement ignores the block's own attachment requirement - the sign is placed floating in the open, and vanilla leaves it there (no auto-break), so the failure mode is wrong-placement, not loss.
+  caveat: Pins current behavior; whether an attachment-aware gate should refuse such placements is a Phase-2 design decision this row feeds.
+- ``TorchHolderDrop_PlacesStandingWithNoWall_ThenStays`` — [coverage]
+  A dropped torch holder lands standing on the drop-spot cell with no wall behind it, and stays there through the settle window.
+  pins: The drop placement ignores the holder's wall requirement, and vanilla leaves the placed holder floating - the torch-family aftermath answer to the attachment question.
+  caveat: Pins current behavior under the opt-in fixture; the aftermath half is the observed vanilla answer, not a maintainer preference.
+- ``MoldRackDrop_PlacesStandingWithNoWall_ThenStays`` — [coverage]
+  A dropped mold rack lands standing on the drop-spot cell with no wall behind it, and stays there through the settle window.
+  pins: The drop placement ignores the rack's wall requirement, and vanilla leaves the placed rack floating - the rack aftermath answer to the attachment question.
+  caveat: Pins current behavior under the opt-in fixture; the aftermath half is the observed vanilla answer, not a maintainer preference.
 
 ### BackpackCompensationScenarios - Smoke, Atlas, 4 row(s)
 

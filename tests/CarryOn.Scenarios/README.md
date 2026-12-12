@@ -173,6 +173,7 @@ uniquely contributes.
 | Fixture | Distinctive seed | Used by |
 |---|---|---|
 | `fixtures/ModConfig` | `Carryables.Chest = false` | ConfigSeeding |
+| `fixtures/AttachmentCarryConfig` | `Carryables.Sign = true`, `Carryables.TorchHolder = true`, `Carryables.MoldRack = true` | AttachmentSupportDropScenarios |
 | `fixtures/ConvergenceConfig` | `Carryables.Chest = true`, `CarryablesFilters.AutoMapSimilar = true` | ConvergenceAutomap, ConvergenceChurn, ConvergenceContract, ConvergencePostBoot, ConvergenceRestore, InteractTwinPayload |
 | `fixtures/CrateOnBackConfig` | `CarryablesOnBack.Crate = true` | CarryModifierStat |
 | `fixtures/DisabledCloneParityConfig` | `AutoMapSimilar = true`, **no** `Carryables` block at all | DisabledCloneParity |
@@ -199,8 +200,10 @@ convention rather than that fixture's distinguishing content, and
 `TrunkConfig`'s user list was missing `DroppedTrunkHole`). All 17 were then
 listed with their distinctive seed and every consumer verified against the
 `[AtlasDataFiles]` attributes in the row files; an 18th, `StorageOffConfig`,
-was added 2026-10-07 for the interact-twin strip row, and a 19th,
-`CrateOnBackConfig`, was added 2026-10-11 for the entity-stat back-slot rows.
+was added 2026-10-07 for the interact-twin strip row, a 19th,
+`CrateOnBackConfig`, was added 2026-10-11 for the entity-stat back-slot rows,
+and a 20th, `AttachmentCarryConfig`, was added 2026-12-12 for the
+attachment-support drop rows (the three opt-in wall-mounted carryables).
 
 **Claim construction and the survival default.** Claims are built in-scenario
 through the vanilla `ILandClaimAPI` (`LandClaim.CreateClaim` + `Claims.Add` —

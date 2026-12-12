@@ -448,7 +448,5 @@ namespace CarryOn.Scenarios
         {
             Assert.Equal(WaterCode, World.BlockAt(new BlockPos(basinMin.X, y, basinMin.Z)).Code?.ToString());
         }
-
-        private static bool IsSameCell(BlockPos a, BlockPos b) => a.X == b.X && a.Y == b.Y && a.Z == b.Z;
     }
 }

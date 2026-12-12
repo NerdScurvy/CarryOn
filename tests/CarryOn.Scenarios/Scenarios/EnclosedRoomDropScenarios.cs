@@ -145,7 +145,5 @@ namespace CarryOn.Scenarios
                 new BlockPos(foot.X - 1, foot.Y - 1, foot.Z - 1),
                 new BlockPos(foot.X + 2, foot.Y + 2, foot.Z + 2));
         }
-
-        private static bool IsSameCell(BlockPos a, BlockPos b) => a.X == b.X && a.Y == b.Y && a.Z == b.Z;
     }
 }
