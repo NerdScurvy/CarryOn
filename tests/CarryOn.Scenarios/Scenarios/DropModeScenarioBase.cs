@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Atlas.Api;
 using CarryOn.API.Common.Models;
 using CarryOn.API.Event.Data;
+using CarryOn.Common.Behaviors;
 using CarryOn.Common.Models;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -33,6 +34,7 @@ namespace CarryOn.Scenarios
         protected const string ItemEntityCode = "game:item";
         protected const string VesselExactCode = "game:storagevessel";
         protected const string VesselFirstPart = "storagevessel";
+        protected const string FlowerpotFirstPart = "flowerpot";
 
         protected BlockPos Pt(int dx, int dy, int dz) => World.Spawn.Offset(dx, dy, dz);
 
@@ -104,6 +106,27 @@ namespace CarryOn.Scenarios
         }
 
         /// <summary>
+        /// Finds a block by the first part of its code among blocks the
+        /// server's behavioral conditioning actually made carryable - the
+        /// fixture every drop row can pick up. Prefers an exact code when
+        /// that block is carryable; otherwise takes the first carryable
+        /// candidate in block-id order, deterministic per engine and mod
+        /// version.
+        /// </summary>
+        protected Block? FindCarryableByFirstCodePart(string firstCodePart, string? preferredCode = null)
+        {
+            Block? fallback = null;
+            foreach (var block in World.Api.World.Blocks)
+            {
+                if (block?.Code == null || block.BlockId == 0) continue;
+                if (block.GetBehavior<BlockBehaviorCarryable>() == null) continue;
+                if (preferredCode != null && block.Code.ToString() == preferredCode) return block;
+                if (fallback == null && block.Code.FirstCodePart() == firstCodePart) fallback = block;
+            }
+            return fallback;
+        }
+
+        /// <summary>
         /// Places a fired storage vessel fixture at air level (resolving the
         /// exact vessel code the shipped carry patch conditions), stands the
         /// player beside it, picks the vessel into the hands carry, and
@@ -113,16 +136,37 @@ namespace CarryOn.Scenarios
         {
             var vessel = FindBlockByFirstCodePart(VesselFirstPart, VesselExactCode);
             Assert.True(vessel != null, $"No {VesselFirstPart} block found in the block registry");
-            var vesselCode = vessel!.Code!.ToString();
+            return await AcquireFixtureAsync(player, fixturePos, vessel!, VesselFirstPart, "storage vessel");
+        }
 
-            World.SetBlock(vesselCode, fixturePos);
-            Assert.Equal(vesselCode, World.BlockAt(fixturePos).Code?.ToString());
+        /// <summary>
+        /// Places a carryable flowerpot fixture at air level, resolved among
+        /// blocks the conditioning actually made carryable - the flowerpot
+        /// registry mixes fired, raw and glazed variants, and only the
+        /// patched ones pick up. Stands the player beside it, picks the pot
+        /// into the hands carry, and asserts the fixture cell is consumed.
+        /// Returns the carried block.
+        /// </summary>
+        protected async Task<CarriedBlock> AcquireFlowerpotAsync(ITestPlayer player, BlockPos fixturePos)
+        {
+            var flowerpot = FindCarryableByFirstCodePart(FlowerpotFirstPart);
+            Assert.True(flowerpot != null, $"No carryable {FlowerpotFirstPart} block found in the block registry");
+            return await AcquireFixtureAsync(player, fixturePos, flowerpot!, FlowerpotFirstPart, "flowerpot");
+        }
+
+        /// <summary>Shared body of the fixture acquires: place, stand, pick up, assert.</summary>
+        private async Task<CarriedBlock> AcquireFixtureAsync(
+            ITestPlayer player, BlockPos fixturePos, Block fixture, string firstCodePart, string label)
+        {
+            var fixtureCode = fixture.Code!.ToString();
+            World.SetBlock(fixtureCode, fixturePos);
+            Assert.Equal(fixtureCode, World.BlockAt(fixturePos).Code?.ToString());
             await player.TeleportTo(fixturePos.DownCopy());
 
             var carried = Actions.PickUpIntoHands(player.Entity, fixturePos, out var failure);
-            Assert.True(carried != null, $"Storage vessel pickup failed: {failure}");
-            Assert.True(carried!.Block?.Code?.FirstCodePart() == VesselFirstPart,
-                $"Carried block should be a storage vessel, found {carried.Block?.Code}");
+            Assert.True(carried != null, $"{label} pickup failed: {failure}");
+            Assert.True(carried!.Block?.Code?.FirstCodePart() == firstCodePart,
+                $"Carried block should be a {label}, found {carried.Block?.Code}");
             AssertAir(fixturePos);
             return carried;
         }

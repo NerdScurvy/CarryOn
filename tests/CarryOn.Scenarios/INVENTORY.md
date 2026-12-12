@@ -3,12 +3,12 @@
 
 ## Totals
 
-347 tests across 78 classes: 70 Atlas-boot classes, 8 plain test classes.
+350 tests across 78 classes: 70 Atlas-boot classes, 8 plain test classes.
 23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 345/345 with `summary`, 345/345 with `pins`, 345/345 with `role`.
+Rows: 348/348 with `summary`, 348/348 with `pins`, 348/348 with `role`.
 Classes: 78/78 with `area`, 78/78 with `summary`.
 
 ## Class list
@@ -86,7 +86,7 @@ Classes: 78/78 with `area`, 78/78 with `summary`.
 | TraderLandScenarios | Claims/Permissions | 3 | Atlas | An ownerless claim with the exact trader-worldgen recipe guards spawn, and the rows assert carry pickup and place-down on trader land match vanilla, with trunk straddles denied under the deliberately stricter whole-footprint gate. | fixtures/TrunkConfig |
 | TransformResolverRegistryScenarios | Recondition | 8 | Atlas | Public resolver-registry rows: root, attachment and entity transform group resolvers round-trip through register, lookup and unregister, a duplicate code is rejected without replacing the first registration, and the entity override chain consults resolvers in registration order with the first claim winning. | - |
 | TwoPlayerScenarios | Sync/Network | 3 | Atlas | Two-player scenarios with a second simulated client: carry state is server-authoritative and per-entity, world mutations and events are shared, and the carrying-player versus fresh-player pickup asymmetry holds through identical public calls. | - |
-| UnstableFallingDropScenarios | Drop | 2 | Atlas | Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior and that the vessel acquire helper works, ahead of replication rows dropping those blocks over water, wedge floors and slabs. | - |
+| UnstableFallingDropScenarios | Drop | 5 | Atlas | Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior, and replication rows drop vessels and flowerpots over water from quick and damage drops, tracing what the vanilla block simulation does with the placed blocks. | - |
 | VehicleAttachScenarios | Pickup/Place-down | 8 | Atlas | Attach and detach rows over the real server message handlers and the guarded vanilla TryRemoveAttachment on a sailed cargo boat: the marked-stack attach round trip, the anti-yank block, the failure-code distinction, the unresolvable-stack gate with its creative recovery, and the attach reach gate. | - |
 | BehaviorGuardWiringTests | Client/Interaction | 3 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll IL and asserts a null guard branches between an as-cast and its first use in a ground-storage validator, with no server boot and no client tick executed. | - |
 | CarryabilitySyncWiringTests | Sync/Network | 4 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll metadata and IL and asserts a specific call or exception region is present in the carryability-sync and config-reload paths, with no server boot. | - |
@@ -1508,7 +1508,7 @@ Fixture: -
   Both players hold the grant at one cell, and after one player empties it the other player's pickup at the same position rejects as not-carryable.
   pins: World mutations are shared server state, so a cleared cell rejects for everyone alike.
 
-### UnstableFallingDropScenarios - Drop, Atlas, 2 row(s)
+### UnstableFallingDropScenarios - Drop, Atlas, 5 row(s)
 
 Fixture: -
 
@@ -1518,6 +1518,18 @@ Fixture: -
 - ``VesselPickupIntoHands_DefaultConfig`` — [premise]
   With vessel carrying at its default-on setting, a fired storage vessel fixture picks up into the hands carry and consumes the fixture cell.
   pins: The vessel acquire helper works end-to-end under the shipped default config.
+- ``VesselDropOverTwoWaterLayers_PlacesInTopLayer_ThenSinksToPoolFloor`` — [coverage]
+  A default-mode vessel drop over a still-water pool places the vessel into the top water layer, and the vanilla block simulation then sinks it to the pool floor.
+  pins: Liquid counts as support for a placement drop even for a block vanilla will not keep there, and the placed vessel sinks to the pool floor.
+  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands.
+- ``FlowerpotDropOverWater_PlacesInTopLayer_ThenSinksToPoolFloor`` — [coverage]
+  A default-mode flowerpot drop over a still-water pool places the pot into the top water layer, and the vanilla block simulation then sinks it to the pool floor.
+  pins: The over-water placement exposure holds for the unstable-falling family, not just vessels, and the placed flowerpot sinks to the pool floor.
+  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands.
+- ``DamageDropOverWater_PlacesVesselInTopLayer`` — [coverage]
+  A 5-point hit above the hands threshold, taken while standing over a still-water pool, drops the carried vessel into the pool's top water layer.
+  pins: The damage drop runs the same placement search as a quick-drop, placing the vessel onto liquid support from a living player.
+  caveat: Pins current behavior: the placement is expected to flip red-first when an unstable-support placement gate lands.
 
 ### VehicleAttachScenarios - Pickup/Place-down, Atlas, 8 row(s)
 
