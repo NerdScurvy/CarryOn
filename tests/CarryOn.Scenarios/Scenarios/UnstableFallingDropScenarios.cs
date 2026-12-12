@@ -5,6 +5,7 @@ using Atlas.XUnit;
 using CarryOn.API.Common.Models;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
 using Xunit;
 
 namespace CarryOn.Scenarios
@@ -14,17 +15,16 @@ namespace CarryOn.Scenarios
     /// gives fired storage vessels, flowerpots, planters and loot vessels an
     /// unstable-falling block behavior: set on support it considers
     /// insufficient, the block slides or falls, potentially far. The premise
-    /// rows (U1/U2) pin that behavior discriminator and the vessel acquire
-    /// helper. The flat-water replication rows (U3-U5) drop such blocks over
-    /// a still-water pool from a quick drop and from a damage drop, assert
-    /// the placement lands them in the top water layer (liquid counts as
-    /// support to the search), and trace what the vanilla block simulation
-    /// does with the placed blocks afterwards. Chests never carry the
-    /// behavior, so the chest rows of GravityDropScenarios remain the
-    /// control for every row here.
+    /// rows (U1/U2/U7) pin the behavior discriminator, the vessel acquire
+    /// helper, and the falling-blocks worldconfig gate. The replication rows
+    /// drop such blocks over water and over a wedge-floored pool from quick
+    /// and damage drops, assert where the placement search lands them, and
+    /// trace what the vanilla block simulation does with the placed blocks
+    /// afterwards. Chests never carry the behavior, so the chest rows of
+    /// GravityDropScenarios remain the control for every row here.
     /// </summary>
     [Trait("area", "Drop")]
-    [Trait("summary", "Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior, and replication rows drop vessels and flowerpots over water from quick and damage drops, tracing what the vanilla block simulation does with the placed blocks.")]
+    [Trait("summary", "Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior, and replication rows drop vessels and flowerpots over flat and wedge-floored water from quick and damage drops, tracing what the vanilla block simulation does with the placed blocks.")]
     public class UnstableFallingDropScenarios : DropModeScenarioBase
     {
         private const string PlanterFirstPart = "clayplanter";
@@ -35,6 +35,14 @@ namespace CarryOn.Scenarios
         private const int PoolX = 18;
         private const int PoolZ = 14;
         private const int PoolDepth = 3;
+
+        // Wedge pool: 2 wide (x), 4 long (z); the rock floor steps down one
+        // block per z from the shallow end to the deep end at basinMin.Z,
+        // still water above every step up to a flat surface. The deep end is
+        // 4 water cells deep, the shallow end 1.
+        private const int WedgeX = 18;
+        private const int WedgeZ = 14;
+        private const int WedgeLength = 4;
 
         // Aftermath observation: tick in windows and trace after each one,
         // so the vanilla block simulation's reaction is visible in the row's
@@ -248,7 +256,143 @@ namespace CarryOn.Scenarios
             AssertInsideBasin(placed[0], basinMin);
         }
 
+        /// <summary>
+        /// U6 - the wedge row: a submerged drop over a stepped pool floor.
+        /// The placement search lands the vessel on the deepest in-range
+        /// step-floor cell, and the aftermath observes whether the vanilla
+        /// block simulation slides it downhill. A full-solid step floor is
+        /// the support class the reported seabed slide would have to start
+        /// from if solid landings cascaded - this row pins which way that
+        /// answers.
+        /// </summary>
+        [Trait("summary", "A submerged vessel drop over a wedge-floored pool places the vessel onto a step-floor cell, and the vessel stays on that full-solid support rather than sliding down the wedge.")]
+        [Trait("pins", "A placement resting on full-solid rock under still water is stable: the vanilla block simulation does not slide it downhill, so the reported seabed slide must begin from partial or liquid support, not from solid-floor landings.")]
+        [Trait("role", "coverage")]
+        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task VesselDropSubmerged_PlacesOnWedgeStepFloor_ThenStays()
+        {
+            AssertPremise();
+
+            BlockPos basinMin = Pt(WedgeX, 0, WedgeZ);
+            await BuildWedgePoolAsync(basinMin);
+            int waterTop = basinMin.Y + WedgeLength;
+            // The deepest in-range floor-adjacent cell below the middle-step
+            // drop spot: the z=15 step's floor top is basinMin.Y+1, so its
+            // lowest water cell is one higher.
+            BlockPos placedCell = new(basinMin.X, basinMin.Y + 2, basinMin.Z + 1);
+            BlockPos dropSpot = new(basinMin.X, waterTop, basinMin.Z + 2);
+            var player = await JoinPlayer("WedgeDropper");
+            await AcquireVesselAsync(player, Pt(24, 1, 18));
+
+            await player.TeleportTo(dropSpot);
+            using (SubscribeBlockDropped())
+            {
+                DropHands(player);
+            }
+
+            AssertCarryCleared(player);
+            Assert.Single(Drops);
+            Assert.True(Drops[0].BlockPlaced,
+                "The default drop mode must place the vessel before considering its fallback");
+            Assert.Same(player.Entity, Drops[0].Entity);
+
+            var placed = CellsAroundWithFirstPart(placedCell, 6, 5, VesselFirstPart);
+            Assert.Single(placed);
+            Assert.True(IsSameCell(placed[0], placedCell),
+                $"Vessel must land on the wedge step floor-adjacent cell {placedCell}, found {FormatCells(placed)}. "
+                + $"Basin state: {DescribeDropoutAround(placedCell, VesselFirstPart)}");
+
+            var trace = await SettleAndTraceAsync(placedCell, VesselFirstPart);
+            var settled = CellsAroundWithFirstPart(placedCell, 6, 5, VesselFirstPart);
+            Assert.True(settled.Count == 1 && IsSameCell(settled[0], placedCell),
+                $"Aftermath: expected the vessel to stay on the wedge step cell {placedCell} "
+                + "- full-solid support under water is what a stable placement looks like. "
+                + $"End state: {DescribeDropoutAround(placedCell, VesselFirstPart)}. "
+                + $"Trace: {string.Join(" || ", trace)}");
+        }
+
+        /// <summary>
+        /// U7 - the world gate the unstable-falling aftermath depends on: the
+        /// test world must not disable falling blocks, or every aftermath row
+        /// above would pin a disabled simulation. The step-2 sinks already
+        /// prove the simulation reacts; this row pins the reported setting so
+        /// the dependency is explicit.
+        /// </summary>
+        [Trait("summary", "The Atlas default world does not disable falling blocks, so the unstable-falling aftermath rows exercise the live simulation.")]
+        [Trait("pins", "The aftermath rows run with the falling-block simulation enabled, not silently against a disabled gate.")]
+        [Trait("role", "premise")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task WorldAllowsFallingBlocks_Premise()
+        {
+            // The setting lives in the world configuration (an absent key
+            // means the engine default, which enables falling blocks).
+            var worldConfig = World.Api.World.Config;
+            var value = worldConfig.GetString("allowFallingBlocks");
+            Assert.True(value == null || value != "false",
+                $"The test world must not disable falling blocks, found allowFallingBlocks='{value}'");
+            await Task.CompletedTask;
+        }
+
         // ---- Pool geometry and aftermath observation ----
+
+        /// <summary>
+        /// Builds the wedge pool: a 2-wide (x), <see cref="WedgeLength"/>-long
+        /// (z) basin whose rock floor steps up one block per z from the deep
+        /// end at basinMin.Z, still water above every step up to a flat
+        /// surface at basinMin.Y + <see cref="WedgeLength"/>. A rock ring
+        /// seals the basin through the surface. Representative cells are
+        /// asserted after a settle, so a row failure is a row assertion, not
+        /// a fixture regression.
+        /// </summary>
+        private async Task BuildWedgePoolAsync(BlockPos basinMin)
+        {
+            int baseY = basinMin.Y - 1;
+            int waterTop = basinMin.Y + WedgeLength;
+
+            // Steps: rock floor top at basinMin.Y + offsetZ; water above it up
+            // to the flat surface.
+            for (int dz = 0; dz < WedgeLength; dz++)
+            for (int dx = 0; dx < 2; dx++)
+            {
+                int floorTop = basinMin.Y + dz;
+                for (int y = baseY; y <= floorTop; y++)
+                    World.SetBlock(ShellCode, new BlockPos(basinMin.X + dx, y, basinMin.Z + dz));
+                for (int y = floorTop + 1; y <= waterTop; y++)
+                    World.SetBlock(WaterCode, new BlockPos(basinMin.X + dx, y, basinMin.Z + dz));
+            }
+
+            // Rock ring around the basin, up through the water surface.
+            for (int x = basinMin.X - 1; x <= basinMin.X + 2; x++)
+            for (int z = basinMin.Z - 1; z <= basinMin.Z + WedgeLength; z++)
+            {
+                bool isBasin = x >= basinMin.X && x <= basinMin.X + 1
+                    && z >= basinMin.Z && z <= basinMin.Z + WedgeLength - 1;
+                if (isBasin) continue;
+                for (int y = baseY; y <= waterTop; y++)
+                    World.SetBlock(ShellCode, new BlockPos(x, y, z));
+            }
+
+            await World.Ticks(20);
+
+            AssertWedgeCell(WaterCode, basinMin.X, basinMin.Y + 1, basinMin.Z);       // deep floor-adjacent
+            AssertWedgeCell(WaterCode, basinMin.X, waterTop, basinMin.Z);             // deep surface
+            AssertWedgeCell(WaterCode, basinMin.X, basinMin.Y + 3, basinMin.Z + 2);   // middle step floor-adjacent
+            AssertWedgeCell(ShellCode, basinMin.X, basinMin.Y + 2, basinMin.Z + 2);   // middle step floor
+            AssertWedgeCell(ShellCode, basinMin.X, basinMin.Y + 3, basinMin.Z + 3);   // shallow step floor
+            AssertWedgeCell(WaterCode, basinMin.X, waterTop, basinMin.Z + 3);         // shallow surface (1 deep)
+            AssertWedgeCell(ShellCode, basinMin.X - 1, waterTop, basinMin.Z + 2);     // ring wall
+        }
+
+        private void AssertWedgeCell(string expectedCode, int x, int y, int z)
+        {
+            var code = World.BlockAt(new BlockPos(x, y, z)).Code?.ToString();
+            Assert.True(code == expectedCode,
+                $"Wedge cell ({x},{y},{z}) should be {expectedCode}, found {code}");
+        }
+
+        private static bool IsSameCell(BlockPos a, BlockPos b)
+            => a.X == b.X && a.Y == b.Y && a.Z == b.Z;
 
         /// <summary>Lists cells within the box whose block code's first part matches.</summary>
         private List<BlockPos> CellsAroundWithFirstPart(BlockPos center, int radius, int yRadius, string firstCodePart)
