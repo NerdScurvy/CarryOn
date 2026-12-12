@@ -16,11 +16,12 @@ namespace CarryOn.Scenarios
     /// <summary>
     /// Shared fixtures and probes for the dropped-block DropMode scenario
     /// classes (EnclosedRoomDropScenarios, GravityDropScenarios,
-    /// DropOnClaimScenarios). All geometry stays inside the Atlas writable zone
-    /// around spawn (spike-pinned ~±24 cells), keeps fixtures ≥ 6 cells from its
-    /// row's count radii, and uses the DropFlows/DroppedTrunkHole conventions
-    /// (survival joins, config restore in finally, BlockDropped subscription,
-    /// snapshot/count helpers).
+    /// DropOnClaimScenarios, UnstableFallingDropScenarios). All geometry stays
+    /// inside the Atlas writable zone around spawn (spike-pinned ~±24 cells),
+    /// keeps fixtures ≥ 6 cells from its row's count radii, and uses the
+    /// DropFlows/DroppedTrunkHole conventions (survival joins, config
+    /// restore in finally, BlockDropped subscription, snapshot/count
+    /// helpers).
     /// </summary>
     public abstract class DropModeScenarioBase : CarryOnScenarioBase
     {
@@ -30,6 +31,8 @@ namespace CarryOn.Scenarios
         protected const string WaterCode = "game:water-still-7";
         protected const string CarriedBlockEntityCode = "carryon:carriedblock";
         protected const string ItemEntityCode = "game:item";
+        protected const string VesselExactCode = "game:storagevessel";
+        protected const string VesselFirstPart = "storagevessel";
 
         protected BlockPos Pt(int dx, int dy, int dz) => World.Spawn.Offset(dx, dy, dz);
 
@@ -75,6 +78,51 @@ namespace CarryOn.Scenarios
             Assert.True(carried != null, $"Chest pickup failed: {failure}");
             Assert.True(carried!.Block?.Code?.ToString()?.StartsWith("game:chest-", StringComparison.Ordinal) == true,
                 $"Carried block should be a chest, found {carried.Block?.Code}");
+            AssertAir(fixturePos);
+            return carried;
+        }
+
+        // ---- Block-registry resolution ----
+
+        /// <summary>
+        /// Finds a block by the first part of its code, preferring an exact
+        /// code when one exists (the fired-container fixtures prefer the
+        /// old-format codes the shipped carry patches condition). The
+        /// registry iterates in block-id order, so the fallback pick is
+        /// deterministic per engine version.
+        /// </summary>
+        protected Block? FindBlockByFirstCodePart(string firstCodePart, string? preferredCode = null)
+        {
+            Block? fallback = null;
+            foreach (var block in World.Api.World.Blocks)
+            {
+                if (block?.Code == null || block.BlockId == 0) continue;
+                if (preferredCode != null && block.Code.ToString() == preferredCode) return block;
+                if (fallback == null && block.Code.FirstCodePart() == firstCodePart) fallback = block;
+            }
+            return fallback;
+        }
+
+        /// <summary>
+        /// Places a fired storage vessel fixture at air level (resolving the
+        /// exact vessel code the shipped carry patch conditions), stands the
+        /// player beside it, picks the vessel into the hands carry, and
+        /// asserts the fixture cell is consumed. Returns the carried block.
+        /// </summary>
+        protected async Task<CarriedBlock> AcquireVesselAsync(ITestPlayer player, BlockPos fixturePos)
+        {
+            var vessel = FindBlockByFirstCodePart(VesselFirstPart, VesselExactCode);
+            Assert.True(vessel != null, $"No {VesselFirstPart} block found in the block registry");
+            var vesselCode = vessel!.Code!.ToString();
+
+            World.SetBlock(vesselCode, fixturePos);
+            Assert.Equal(vesselCode, World.BlockAt(fixturePos).Code?.ToString());
+            await player.TeleportTo(fixturePos.DownCopy());
+
+            var carried = Actions.PickUpIntoHands(player.Entity, fixturePos, out var failure);
+            Assert.True(carried != null, $"Storage vessel pickup failed: {failure}");
+            Assert.True(carried!.Block?.Code?.FirstCodePart() == VesselFirstPart,
+                $"Carried block should be a storage vessel, found {carried.Block?.Code}");
             AssertAir(fixturePos);
             return carried;
         }

@@ -3,13 +3,13 @@
 
 ## Totals
 
-338 tests across 73 classes: 65 Atlas-boot classes, 8 plain test classes.
+347 tests across 78 classes: 70 Atlas-boot classes, 8 plain test classes.
 23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 336/336 with `summary`, 336/336 with `pins`, 336/336 with `role`.
-Classes: 73/73 with `area`, 73/73 with `summary`.
+Rows: 345/345 with `summary`, 345/345 with `pins`, 345/345 with `role`.
+Classes: 78/78 with `area`, 78/78 with `summary`.
 
 ## Class list
 
@@ -27,11 +27,15 @@ Classes: 73/73 with `area`, 73/73 with `summary`.
 | ClaimEdgeStraddleScenarios | Claims/Permissions | 4 | Atlas | Seeded with trunk carrying enabled, a two-cell trunk straddles a player-owned claim edge in both orientations, and the rows assert the whole-footprint permission gate is deliberately stricter than vanilla, keeping the vanilla comparator as documentation of the divergence. | fixtures/TrunkConfig |
 | ClaimFootprintSignScenarios | Claims/Permissions | 7 | Atlas | Seeded with trunk and wall-sign carrying enabled on a combined fixture, regression rows for the claim-overlap fix assert whole-footprint permission over trunk dummy cells and attached signs at rotated offsets, with sign capture filtered per cell and no grandfathering of later claims. | fixtures/TrunkSignConfig |
 | ClaimPermissionScenarios | Claims/Permissions | 5 | Atlas | An in-scenario player-owned claim guards spawn with survival forced, and the rows assert carry pickup and place-down on claimed land track the vanilla claim answers: denied for strangers, allowed for the owner and explicitly granted members. | - |
+| ConfigLoadMissingConfigScenarios | Config load | 1 | Atlas | Server config bootstrap rows: missing, malformed, and null config files recover to a valid current-version CarryOnConfig at load time. | fixtures/LoadMissingConfig |
+| ConfigLoadMalformedConfigScenarios | Config load | 1 | Atlas | A malformed config file at boot falls back to a valid current-version CarryOnConfig without crashing server startup. | fixtures/LoadMalformedConfig |
+| ConfigLoadNullConfigScenarios | Config load | 1 | Atlas | A null-deserializing config file at boot is treated as missing and recovers to a valid current-version CarryOnConfig. | fixtures/LoadNullConfig |
+| ConfigLoadUpgradeScenarios | Config load | 1 | Atlas | Server config bootstrap upgrades legacy config content, applies slot defaults, and persists the upgraded current-version config. | fixtures/LoadUpgradeConfig |
 | ConfigMigrationScenarios | Config seeding | 16 | Atlas | Config migration chain rows: each legacy or partial JSON document is deserialized through the production model and upgraded, and the row asserts the resulting section shape and current ConfigVersion. | - |
 | ConfigModeFlagScenarios | Recondition | 2 | Atlas | Mode A/B model-surface rows with no fixture: the ReconditionOnConfigChange flag defaults false and round-trips through the world-config tree, and the behavior-surface signature ignores non-behavior scalars while reacting to carryability flips. | - |
 | ConfigSeedingScenarios | Config seeding | 2 | Atlas | Seeds ModConfig before boot so a config-disabled carryable is rejected end to end while an enabled one still works, proving the seed reaches the loaded model and world config tree. | fixtures/ModConfig |
 | ConfigWatchdogDisabledScenarios | Config reload | 2 | Atlas | Watcher-disabled config rows: with the file watcher boot-disabled a config edit does not hot-reload, and /carryon-reload is the only path into the reload, so a Mode A session's command reload stays Mode A. | fixtures/WatchdogDisabledConfig |
-| ConfigWatchdogScenarios | Config reload | 25 | Atlas | Config auto-reload watchdog rows: a valid edit applies live without reconditioning (Mode A), and invalid, degraded or partial writes are rejected without clobbering the config or the user's file. | fixtures/WatchdogConfig |
+| ConfigWatchdogScenarios | Config reload | 28 | Atlas | Config auto-reload watchdog rows: a valid edit applies live without reconditioning (Mode A), and invalid, degraded or partial writes are rejected without clobbering the config or the user's file. | fixtures/WatchdogConfig |
 | ConvergenceAutomapScenarios | Recondition | 2 | Atlas | Automapper convergence rows: turning AutoMapSimilar off, or ignoring the donor domain, must clear a boot-era clone so an off edit converges to the fresh-boot surface rather than leaving automap residue. | fixtures/ConvergenceConfig |
 | ConvergenceChurnScenarios | Recondition | 1 | Atlas | Churn row: a block carried across a behavior-relevant recondition must resolve its carryable through the block's current behavior instance, never an unmounted pre-churn one. | fixtures/ConvergenceConfig |
 | ConvergenceContractScenarios | Recondition | 1 | Atlas | The convergence contract composed: N successive mixed config edits must leave the same carried-behavior surface a fresh boot with the final config would produce. | fixtures/ConvergenceConfig |
@@ -82,6 +86,7 @@ Classes: 73/73 with `area`, 73/73 with `summary`.
 | TraderLandScenarios | Claims/Permissions | 3 | Atlas | An ownerless claim with the exact trader-worldgen recipe guards spawn, and the rows assert carry pickup and place-down on trader land match vanilla, with trunk straddles denied under the deliberately stricter whole-footprint gate. | fixtures/TrunkConfig |
 | TransformResolverRegistryScenarios | Recondition | 8 | Atlas | Public resolver-registry rows: root, attachment and entity transform group resolvers round-trip through register, lookup and unregister, a duplicate code is rejected without replacing the first registration, and the entity override chain consults resolvers in registration order with the first claim winning. | - |
 | TwoPlayerScenarios | Sync/Network | 3 | Atlas | Two-player scenarios with a second simulated client: carry state is server-authoritative and per-entity, world mutations and events are shared, and the carrying-player versus fresh-player pickup asymmetry holds through identical public calls. | - |
+| UnstableFallingDropScenarios | Drop | 2 | Atlas | Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior and that the vessel acquire helper works, ahead of replication rows dropping those blocks over water, wedge floors and slabs. | - |
 | VehicleAttachScenarios | Pickup/Place-down | 8 | Atlas | Attach and detach rows over the real server message handlers and the guarded vanilla TryRemoveAttachment on a sailed cargo boat: the marked-stack attach round trip, the anti-yank block, the failure-code distinction, the unresolvable-stack gate with its creative recovery, and the attach reach gate. | - |
 | BehaviorGuardWiringTests | Client/Interaction | 3 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll IL and asserts a null guard branches between an as-cast and its first use in a ground-storage validator, with no server boot and no client tick executed. | - |
 | CarryabilitySyncWiringTests | Sync/Network | 4 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll metadata and IL and asserts a specific call or exception region is present in the carryability-sync and config-reload paths, with no server boot. | - |
@@ -386,6 +391,38 @@ Fixture: -
   A stranger explicitly granted BuildOrBreak through the claim's permitted-player list picks up and places down inside the claim, with the vanilla comparator agreeing.
   pins: The permission lever is claim data (grants), not just ownership.
 
+### ConfigLoadMissingConfigScenarios - Config load, Atlas, 1 row(s)
+
+Fixture: fixtures/LoadMissingConfig
+
+- ``MissingConfig_BootsToCurrentDefaults_AndPersists`` — [regression]
+  A missing config file boots to current-version defaults and is written back to disk.
+  pins: First-run/missing-file bootstrap yields a valid persisted CarryOnConfig at the current version.
+
+### ConfigLoadMalformedConfigScenarios - Config load, Atlas, 1 row(s)
+
+Fixture: fixtures/LoadMalformedConfig
+
+- ``MalformedConfig_BootsToCurrentDefaults`` — [regression]
+  Malformed config JSON recovers to current-version defaults at boot.
+  pins: Unreadable/malformed config input does not prevent server bootstrap from producing a valid CarryOnConfig.
+
+### ConfigLoadNullConfigScenarios - Config load, Atlas, 1 row(s)
+
+Fixture: fixtures/LoadNullConfig
+
+- ``NullConfig_BootsToCurrentDefaults_AndPersists`` — [regression]
+  A null config payload boots to current-version defaults and is written back to disk.
+  pins: Null deserialization recovery yields a valid persisted CarryOnConfig at the current version.
+
+### ConfigLoadUpgradeScenarios - Config load, Atlas, 1 row(s)
+
+Fixture: fixtures/LoadUpgradeConfig
+
+- ``LegacyConfig_UpgradesEnsuresDefaults_AndPersists`` — [regression]
+  A legacy v3 config upgrades to the current version at boot, applies slot defaults, and persists the upgraded file.
+  pins: Server bootstrap applies UpgradeVersion and EnsureSlotDefaults and writes back the upgraded config.
+
 ### ConfigMigrationScenarios - Config seeding, Atlas, 16 row(s)
 
 Fixture: -
@@ -473,7 +510,7 @@ Fixture: fixtures/WatchdogDisabledConfig
   pins: The reload gate reads the boot-latched mode, so a file's flag-on cannot re-arm a running Mode A server.
   evidence: Failed while the gate read the reloaded flag, so the applied true opened the gate and the Chest edit reconditioned and broadcast.
 
-### ConfigWatchdogScenarios - Config reload, Atlas, 25 row(s)
+### ConfigWatchdogScenarios - Config reload, Atlas, 28 row(s)
 
 Fixture: fixtures/WatchdogConfig
 
@@ -567,6 +604,15 @@ Fixture: fixtures/WatchdogConfig
 - ``WatcherReload_PendingRestartWarning_StillReportsApplied`` — [regression]
   A Mode A watcher reload that triggers the pending-restart warning still reports applied: true and fires OnConfigReloadedFromFile.
   pins: A failure in the warning path cannot misreport a reload that did apply or skip the reloaded callback.
+- ``SkeletonWarning_EmptyObjectAndAllEmptySections_Rejected`` — [regression]
+  A parseable empty object and all-empty section shells are rejected as skeleton config writes.
+  pins: Skeleton rejection covers empty JSON objects and configs whose sections are all empty shells.
+- ``DifferentialWarning_SkipsDefaultSections_AndConfigVersion`` — [regression]
+  Dropped-section warnings omit sections already at defaults and never name ConfigVersion.
+  pins: The differential warning reports only genuinely customized sections that the reload would reset.
+- ``WatcherReload_ModeACombinedBehaviorChanges_WarnsAccurately`` — [regression]
+  A combined Mode A behavior-surface edit names the changed section and CarryOptions key and includes the immediately-live-effects note.
+  pins: Pending-restart attribution remains accurate for multi-key and mixed section/key behavior-surface changes.
 
 ### ConvergenceAutomapScenarios - Recondition, Atlas, 2 row(s)
 
@@ -1461,6 +1507,17 @@ Fixture: -
 - ``BothPlayersGrantedPermission_ClearedCellRejectsForAll`` — [coverage]
   Both players hold the grant at one cell, and after one player empties it the other player's pickup at the same position rejects as not-carryable.
   pins: World mutations are shared server state, so a cleared cell rejects for everyone alike.
+
+### UnstableFallingDropScenarios - Drop, Atlas, 2 row(s)
+
+Fixture: -
+
+- ``VesselFlowerpotPlanterCarryUnstableFalling_ChestDoesNot`` — [premise]
+  The fired storage vessel, flowerpot, planter and default-carryable loot vessel fixtures all carry the vanilla unstable-falling block behavior, and the chest fixture does not.
+  pins: The fixture blocks differ in exactly the behavior a placement-stability gate would gate on, and the default-carryable unstable family includes the loot vessel.
+- ``VesselPickupIntoHands_DefaultConfig`` — [premise]
+  With vessel carrying at its default-on setting, a fired storage vessel fixture picks up into the hands carry and consumes the fixture cell.
+  pins: The vessel acquire helper works end-to-end under the shipped default config.
 
 ### VehicleAttachScenarios - Pickup/Place-down, Atlas, 8 row(s)
 
