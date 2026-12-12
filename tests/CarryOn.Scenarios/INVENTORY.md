@@ -3,12 +3,12 @@
 
 ## Totals
 
-352 tests across 78 classes: 70 Atlas-boot classes, 8 plain test classes.
+357 tests across 78 classes: 70 Atlas-boot classes, 8 plain test classes.
 23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 350/350 with `summary`, 350/350 with `pins`, 350/350 with `role`.
+Rows: 355/355 with `summary`, 355/355 with `pins`, 355/355 with `role`.
 Classes: 78/78 with `area`, 78/78 with `summary`.
 
 ## Class list
@@ -86,7 +86,7 @@ Classes: 78/78 with `area`, 78/78 with `summary`.
 | TraderLandScenarios | Claims/Permissions | 3 | Atlas | An ownerless claim with the exact trader-worldgen recipe guards spawn, and the rows assert carry pickup and place-down on trader land match vanilla, with trunk straddles denied under the deliberately stricter whole-footprint gate. | fixtures/TrunkConfig |
 | TransformResolverRegistryScenarios | Recondition | 8 | Atlas | Public resolver-registry rows: root, attachment and entity transform group resolvers round-trip through register, lookup and unregister, a duplicate code is rejected without replacing the first registration, and the entity override chain consults resolvers in registration order with the first claim winning. | - |
 | TwoPlayerScenarios | Sync/Network | 3 | Atlas | Two-player scenarios with a second simulated client: carry state is server-authoritative and per-entity, world mutations and events are shared, and the carrying-player versus fresh-player pickup asymmetry holds through identical public calls. | - |
-| UnstableFallingDropScenarios | Drop | 7 | Atlas | Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior, and replication rows drop vessels and flowerpots over flat and wedge-floored water from quick and damage drops, tracing what the vanilla block simulation does with the placed blocks. | - |
+| UnstableFallingDropScenarios | Drop | 12 | Atlas | Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior, and replication rows drop vessels and flowerpots over flat and wedge-floored water and onto slabs from quick and damage drops, tracing what the vanilla block simulation does with the placed blocks. | - |
 | VehicleAttachScenarios | Pickup/Place-down | 8 | Atlas | Attach and detach rows over the real server message handlers and the guarded vanilla TryRemoveAttachment on a sailed cargo boat: the marked-stack attach round trip, the anti-yank block, the failure-code distinction, the unresolvable-stack gate with its creative recovery, and the attach reach gate. | - |
 | BehaviorGuardWiringTests | Client/Interaction | 3 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll IL and asserts a null guard branches between an as-cast and its first use in a ground-storage validator, with no server boot and no client tick executed. | - |
 | CarryabilitySyncWiringTests | Sync/Network | 4 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll metadata and IL and asserts a specific call or exception region is present in the carryability-sync and config-reload paths, with no server boot. | - |
@@ -1508,7 +1508,7 @@ Fixture: -
   Both players hold the grant at one cell, and after one player empties it the other player's pickup at the same position rejects as not-carryable.
   pins: World mutations are shared server state, so a cleared cell rejects for everyone alike.
 
-### UnstableFallingDropScenarios - Drop, Atlas, 7 row(s)
+### UnstableFallingDropScenarios - Drop, Atlas, 12 row(s)
 
 Fixture: -
 
@@ -1537,6 +1537,25 @@ Fixture: -
 - ``WorldAllowsFallingBlocks_Premise`` — [premise]
   The Atlas default world does not disable falling blocks, so the unstable-falling aftermath rows exercise the live simulation.
   pins: The aftermath rows run with the falling-block simulation enabled, not silently against a disabled gate.
+- ``VesselDropOnSlab_PlacesOnSlab_AndStays`` — [coverage]
+  A vessel drop hovering over a slab on flat ground places the vessel onto the slab-top cell, and the vanilla block simulation leaves it there.
+  pins: A full-footprint partial-height slab counts as support to the placement search AND to the vanilla unstable-falling behavior - a vessel resting on one is stable.
+  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer the gate must preserve for slabs.
+- ``VesselDropOnSlabAtLedge_PlacesOnSlab_AndStays`` — [coverage]
+  A vessel dropped onto a slab at the deep water's edge lands on the slab-top cell and stays there - the stonepathslab support class is sufficient even one cell above deep water.
+  pins: Partial-height full-footprint support does not topple a placed vessel, even perched above deep water; the reported hay-bed slide is a different support class, not any partial block.
+  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer the gate must preserve for slabs.
+- ``ChestDropOnSlab_PlacesOnSlab_AndStays`` — [control]
+  A chest dropped onto the same slab geometry lands on the slab-top cell and stays there through the settle window.
+  pins: Partial-height support is legitimate for blocks without the unstable-falling behavior: the placement search's slab handling must keep serving them.
+- ``VesselDropOnStrawBedding_PlacesOnBedding_AndStays`` — [coverage]
+  A vessel drop hovering over straw bedding on flat ground places the vessel onto the cell above the bedding, and the vanilla block simulation leaves it there.
+  pins: The straw-bedding support class - the reported hay bed - is sufficient vanilla support for a placed vessel; no static partial-support class topples it.
+  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer any gate must preserve for this support class.
+- ``VesselDropOnBeddingAtLedge_PlacesOnBedding_AndStays`` — [coverage]
+  A vessel dropped onto straw bedding at the deep water's edge lands on the cell above the bedding and stays there - the reported hay-bed slide does not reproduce under static vanilla conditions.
+  pins: The reported slide is not reproducible from a static partial-support placement in vanilla 1.22.7; the reproducible loss vector is the liquid-target sink, and a fix gate must preserve vanilla's own acceptance of partial static support.
+  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half records a vanilla answer, which narrows the fix to the liquid-target case.
 
 ### VehicleAttachScenarios - Pickup/Place-down, Atlas, 8 row(s)
 

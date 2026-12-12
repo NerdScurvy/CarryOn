@@ -16,15 +16,16 @@ namespace CarryOn.Scenarios
     /// unstable-falling block behavior: set on support it considers
     /// insufficient, the block slides or falls, potentially far. The premise
     /// rows (U1/U2/U7) pin the behavior discriminator, the vessel acquire
-    /// helper, and the falling-blocks worldconfig gate. The replication rows
-    /// drop such blocks over water and over a wedge-floored pool from quick
-    /// and damage drops, assert where the placement search lands them, and
-    /// trace what the vanilla block simulation does with the placed blocks
-    /// afterwards. Chests never carry the behavior, so the chest rows of
-    /// GravityDropScenarios remain the control for every row here.
+    /// helper, and the falling-blocks world gate. The replication rows drop
+    /// such blocks over flat and wedge-floored water and onto slabs - from
+    /// quick and damage drops - assert where the placement search lands them,
+    /// and trace what the vanilla block simulation does with the placed
+    /// blocks afterwards. Chests never carry the behavior, so the chest rows
+    /// of GravityDropScenarios and the slab control here remain the controls
+    /// for every vessel row.
     /// </summary>
     [Trait("area", "Drop")]
-    [Trait("summary", "Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior, and replication rows drop vessels and flowerpots over flat and wedge-floored water from quick and damage drops, tracing what the vanilla block simulation does with the placed blocks.")]
+    [Trait("summary", "Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior, and replication rows drop vessels and flowerpots over flat and wedge-floored water and onto slabs from quick and damage drops, tracing what the vanilla block simulation does with the placed blocks.")]
     public class UnstableFallingDropScenarios : DropModeScenarioBase
     {
         private const string PlanterFirstPart = "clayplanter";
@@ -35,6 +36,9 @@ namespace CarryOn.Scenarios
         private const int PoolX = 18;
         private const int PoolZ = 14;
         private const int PoolDepth = 3;
+
+        // The partial-height slab fixture (the GravityDrop G11 slab).
+        private const string SlabCode = "game:stonepathslab-free";
 
         // Wedge pool: 2 wide (x), 4 long (z); the rock floor steps down one
         // block per z from the shallow end to the deep end at basinMin.Z,
@@ -334,6 +338,285 @@ namespace CarryOn.Scenarios
             await Task.CompletedTask;
         }
 
+        // ---- U8-U10: slab rows ----
+
+        /// <summary>
+        /// U8 - the flat-slab row: the first block-placement-on-slab pin of
+        /// any kind (the standing rows of GravityDrop pin only entity
+        /// landings on partial surfaces). A vessel dropped from a hover over
+        /// a ground-level slab lands on the slab-top cell - partial-height
+        /// blocks pass the support check - and the observed aftermath is
+        /// that the vessel STAYS: a full-footprint partial-height slab is
+        /// sufficient support for the vanilla unstable-falling behavior.
+        /// </summary>
+        [Trait("summary", "A vessel drop hovering over a slab on flat ground places the vessel onto the slab-top cell, and the vanilla block simulation leaves it there.")]
+        [Trait("pins", "A full-footprint partial-height slab counts as support to the placement search AND to the vanilla unstable-falling behavior - a vessel resting on one is stable.")]
+        [Trait("role", "coverage")]
+        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer the gate must preserve for slabs.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task VesselDropOnSlab_PlacesOnSlab_AndStays()
+        {
+            AssertPremise();
+
+            BlockPos slabCell = Pt(-10, 1, -10);
+            World.SetBlock(SlabCode, slabCell);
+            Assert.Equal(SlabCode, World.BlockAt(slabCell).Code?.ToString());
+            AssertSolidBelow(slabCell);
+            BlockPos slabTopCell = slabCell.UpCopy();
+            var player = await JoinPlayer("SlabVesselDrop");
+            await AcquireVesselAsync(player, Pt(24, 1, 18));
+
+            // Hover: the terrain cells around the slab fall out of the search
+            // range, so the slab-top cell is the deepest in-range candidate.
+            await player.TeleportTo(Pt(-10, 5, -10));
+            using (SubscribeBlockDropped())
+            {
+                DropHands(player);
+            }
+
+            AssertCarryCleared(player);
+            Assert.Single(Drops);
+            Assert.True(Drops[0].BlockPlaced,
+                "The default drop mode must place the vessel before considering its fallback");
+            Assert.Same(player.Entity, Drops[0].Entity);
+
+            var placed = CellsAroundWithFirstPart(slabTopCell, 4, 3, VesselFirstPart);
+            Assert.Single(placed);
+            Assert.True(IsSameCell(placed[0], slabTopCell),
+                $"Vessel must land on the slab-top cell {slabTopCell}, found {FormatCells(placed)}. "
+                + $"State: {DescribeDropoutAround(slabTopCell, VesselFirstPart)}");
+
+            var trace = await SettleAndTraceAsync(slabTopCell, VesselFirstPart);
+            var settled = CellsAroundWithFirstPart(slabTopCell, 6, 5, VesselFirstPart);
+            Assert.True(settled.Count == 1 && IsSameCell(settled[0], slabTopCell),
+                "Aftermath: a full-footprint partial-height slab is sufficient vanilla support, "
+                + $"so the vessel must stay on the slab-top cell {slabTopCell}. "
+                + $"End state: {DescribeDropoutAround(slabTopCell, VesselFirstPart)}. "
+                + $"Trace: {string.Join(" || ", trace)}");
+        }
+
+        /// <summary>
+        /// U9 - the ledge slab row: a slab on the deep-end wall top of the
+        /// wedge pool - partial support one cell above the water surface,
+        /// deep water one cell beyond it. The vessel lands on the slab-top
+        /// cell, and the observed aftermath is that it STAYS: the
+        /// stonepathslab support class is sufficient even perched above deep
+        /// water, so the reported slide is not reproduced by this shape.
+        /// The straw-bedding rows below chase the reported support class.
+        /// </summary>
+        [Trait("summary", "A vessel dropped onto a slab at the deep water's edge lands on the slab-top cell and stays there - the stonepathslab support class is sufficient even one cell above deep water.")]
+        [Trait("pins", "Partial-height full-footprint support does not topple a placed vessel, even perched above deep water; the reported hay-bed slide is a different support class, not any partial block.")]
+        [Trait("role", "coverage")]
+        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer the gate must preserve for slabs.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task VesselDropOnSlabAtLedge_PlacesOnSlab_AndStays()
+        {
+            AssertPremise();
+
+            BlockPos basinMin = Pt(WedgeX, 0, WedgeZ);
+            await BuildWedgePoolAsync(basinMin);
+            int waterTop = basinMin.Y + WedgeLength;
+
+            // The ledge slab on the deep-end wall top: partial support one
+            // cell above the water surface, the deep water one cell beyond.
+            BlockPos slabCell = new(basinMin.X, waterTop + 1, basinMin.Z - 1);
+            World.SetBlock(SlabCode, slabCell);
+            Assert.Equal(SlabCode, World.BlockAt(slabCell).Code?.ToString());
+            AssertSolidBelow(slabCell);
+            BlockPos slabTopCell = slabCell.UpCopy();
+            BlockPos deepFloorCell = new(basinMin.X, basinMin.Y + 1, basinMin.Z);
+
+            var player = await JoinPlayer("LedgeVesselDrop");
+            await AcquireVesselAsync(player, Pt(24, 1, 18));
+
+            // Hover over the slab: the water cells sort no deeper than the
+            // slab-top at this height, and one cell of player settle is
+            // tolerated.
+            await player.TeleportTo(Pt(WedgeX, 9, WedgeZ - 1));
+            using (SubscribeBlockDropped())
+            {
+                DropHands(player);
+            }
+
+            AssertCarryCleared(player);
+            Assert.Single(Drops);
+            Assert.True(Drops[0].BlockPlaced,
+                "The default drop mode must place the vessel before considering its fallback");
+            Assert.Same(player.Entity, Drops[0].Entity);
+
+            var placed = CellsAroundWithFirstPart(slabTopCell, 6, 5, VesselFirstPart);
+            Assert.Single(placed);
+            Assert.True(IsSameCell(placed[0], slabTopCell),
+                $"Vessel must land on the ledge slab-top cell {slabTopCell}, found {FormatCells(placed)}. "
+                + $"State: {DescribeDropoutAround(slabTopCell, VesselFirstPart)}");
+
+            var trace = await SettleAndTraceAsync(slabTopCell, VesselFirstPart);
+            var settled = CellsAroundWithFirstPart(deepFloorCell, 8, 7, VesselFirstPart);
+            Assert.True(settled.Count == 1 && IsSameCell(settled[0], slabTopCell),
+                $"Aftermath: the stonepathslab support class is sufficient even above deep water, "
+                + $"so the vessel must stay on the ledge slab-top cell {slabTopCell}. "
+                + $"End state: {DescribeDropoutAround(deepFloorCell, VesselFirstPart)}. "
+                + $"Trace: {string.Join(" || ", trace)}");
+        }
+
+        /// <summary>
+        /// U10 - the chest control: a block with no unstable-falling
+        /// behavior lands on the same slab geometry and STAYS there. The
+        /// blast-radius pin for the eventual placement gate: whatever it
+        /// changes for vessels, chest placement on slabs must keep working.
+        /// </summary>
+        [Trait("summary", "A chest dropped onto the same slab geometry lands on the slab-top cell and stays there through the settle window.")]
+        [Trait("pins", "Partial-height support is legitimate for blocks without the unstable-falling behavior: the placement search's slab handling must keep serving them.")]
+        [Trait("role", "control")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task ChestDropOnSlab_PlacesOnSlab_AndStays()
+        {
+            AssertPremise();
+
+            BlockPos slabCell = Pt(-10, 1, -10);
+            World.SetBlock(SlabCode, slabCell);
+            Assert.Equal(SlabCode, World.BlockAt(slabCell).Code?.ToString());
+            AssertSolidBelow(slabCell);
+            BlockPos slabTopCell = slabCell.UpCopy();
+            var player = await JoinPlayer("SlabChestDrop");
+            await AcquireChestAsync(player, Pt(24, 1, 18));
+
+            await player.TeleportTo(Pt(-10, 5, -10));
+            using (SubscribeBlockDropped())
+            {
+                DropHands(player);
+            }
+
+            AssertCarryCleared(player);
+            Assert.Single(Drops);
+            Assert.True(Drops[0].BlockPlaced,
+                "The default drop mode must place the chest before considering its fallback");
+            Assert.Same(player.Entity, Drops[0].Entity);
+
+            var placed = ChestCellsAround(slabTopCell, 2, 1);
+            Assert.Single(placed);
+            Assert.True(IsSameCell(placed[0], slabTopCell),
+                $"Chest must land on the slab-top cell {slabTopCell}, found {FormatCells(placed)}");
+
+            var trace = await SettleAndTraceAsync(slabTopCell, "chest");
+            var settled = ChestCellsAround(slabTopCell, 6, 5);
+            Assert.True(settled.Count == 1 && IsSameCell(settled[0], slabTopCell),
+                $"Aftermath: the chest has no unstable-falling behavior and must stay on the slab-top cell {slabTopCell}. "
+                + $"End state: {DescribeDropoutAround(slabTopCell, "chest")}. "
+                + $"Trace: {string.Join(" || ", trace)}");
+        }
+
+        /// <summary>
+        /// U11 - the straw-bedding row: the reported "hay bed" support
+        /// class. Straw bedding is a low, small-footprint pile - a different
+        /// partial-support class than the full-footprint slab. The vessel
+        /// lands on the cell above the bedding, and the observed aftermath
+        /// is that it STAYS: no static partial-support class reproduces the
+        /// reported slide under vanilla 1.22.7.
+        /// </summary>
+        [Trait("summary", "A vessel drop hovering over straw bedding on flat ground places the vessel onto the cell above the bedding, and the vanilla block simulation leaves it there.")]
+        [Trait("pins", "The straw-bedding support class - the reported hay bed - is sufficient vanilla support for a placed vessel; no static partial-support class topples it.")]
+        [Trait("role", "coverage")]
+        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer any gate must preserve for this support class.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task VesselDropOnStrawBedding_PlacesOnBedding_AndStays()
+        {
+            AssertPremise();
+
+            BlockPos beddingCell = Pt(-10, 1, -10);
+            PlaceFirstPartBlock("strawbedding", beddingCell);
+            BlockPos beddingTopCell = beddingCell.UpCopy();
+            var player = await JoinPlayer("BedVesselDrop");
+            await AcquireVesselAsync(player, Pt(24, 1, 18));
+
+            await player.TeleportTo(Pt(-10, 5, -10));
+            using (SubscribeBlockDropped())
+            {
+                DropHands(player);
+            }
+
+            AssertCarryCleared(player);
+            Assert.Single(Drops);
+            Assert.True(Drops[0].BlockPlaced,
+                "The default drop mode must place the vessel before considering its fallback");
+            Assert.Same(player.Entity, Drops[0].Entity);
+
+            var placed = CellsAroundWithFirstPart(beddingTopCell, 4, 3, VesselFirstPart);
+            Assert.Single(placed);
+            Assert.True(IsSameCell(placed[0], beddingTopCell),
+                $"Vessel must land on the cell above the bedding {beddingTopCell}, found {FormatCells(placed)}. "
+                + $"State: {DescribeDropoutAround(beddingTopCell, VesselFirstPart)}");
+
+            var trace = await SettleAndTraceAsync(beddingTopCell, VesselFirstPart);
+            var settled = CellsAroundWithFirstPart(beddingTopCell, 6, 5, VesselFirstPart);
+            Assert.True(settled.Count == 1 && IsSameCell(settled[0], beddingTopCell),
+                "Aftermath: the straw-bedding support class is sufficient vanilla support, "
+                + $"so the vessel must stay on the cell above the bedding {beddingTopCell}. "
+                + $"End state: {DescribeDropoutAround(beddingTopCell, VesselFirstPart)}. "
+                + $"Trace: {string.Join(" || ", trace)}");
+        }
+
+        /// <summary>
+        /// U12 - the reported shape itself: straw bedding on the deep-end
+        /// wall top of the wedge pool - the hay-bed-at-the-water's-edge
+        /// corner. The vessel lands on the cell above the bedding, and the
+        /// observed aftermath is that it STAYS: the reported slide does not
+        /// reproduce under static vanilla conditions, from this or any
+        /// other partial-support class tested. The reproducible loss vector
+        /// is the liquid-target sink (U3/U4); the reported seabed slide is
+        /// attributable to the reporter's modded water dynamics or the
+        /// 1.14 placement geometry.
+        /// </summary>
+        [Trait("summary", "A vessel dropped onto straw bedding at the deep water's edge lands on the cell above the bedding and stays there - the reported hay-bed slide does not reproduce under static vanilla conditions.")]
+        [Trait("pins", "The reported slide is not reproducible from a static partial-support placement in vanilla 1.22.7; the reproducible loss vector is the liquid-target sink, and a fix gate must preserve vanilla's own acceptance of partial static support.")]
+        [Trait("role", "coverage")]
+        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half records a vanilla answer, which narrows the fix to the liquid-target case.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task VesselDropOnBeddingAtLedge_PlacesOnBedding_AndStays()
+        {
+            AssertPremise();
+
+            BlockPos basinMin = Pt(WedgeX, 0, WedgeZ);
+            await BuildWedgePoolAsync(basinMin);
+            int waterTop = basinMin.Y + WedgeLength;
+
+            // The bedding on the deep-end wall top: the reported
+            // hay-bed-at-the-water's-edge shape.
+            BlockPos beddingCell = new(basinMin.X, waterTop + 1, basinMin.Z - 1);
+            PlaceFirstPartBlock("strawbedding", beddingCell);
+            BlockPos beddingTopCell = beddingCell.UpCopy();
+            BlockPos deepFloorCell = new(basinMin.X, basinMin.Y + 1, basinMin.Z);
+
+            var player = await JoinPlayer("BedLedgeDrop");
+            await AcquireVesselAsync(player, Pt(24, 1, 18));
+
+            await player.TeleportTo(Pt(WedgeX, 9, WedgeZ - 1));
+            using (SubscribeBlockDropped())
+            {
+                DropHands(player);
+            }
+
+            AssertCarryCleared(player);
+            Assert.Single(Drops);
+            Assert.True(Drops[0].BlockPlaced,
+                "The default drop mode must place the vessel before considering its fallback");
+            Assert.Same(player.Entity, Drops[0].Entity);
+
+            var placed = CellsAroundWithFirstPart(beddingTopCell, 6, 5, VesselFirstPart);
+            Assert.Single(placed);
+            Assert.True(IsSameCell(placed[0], beddingTopCell),
+                $"Vessel must land on the cell above the bedding {beddingTopCell}, found {FormatCells(placed)}. "
+                + $"State: {DescribeDropoutAround(beddingTopCell, VesselFirstPart)}");
+
+            var trace = await SettleAndTraceAsync(beddingTopCell, VesselFirstPart);
+            var settled = CellsAroundWithFirstPart(deepFloorCell, 8, 7, VesselFirstPart);
+            Assert.True(settled.Count == 1 && IsSameCell(settled[0], beddingTopCell),
+                $"Aftermath: the reported slide does not reproduce under static vanilla conditions, "
+                + $"so the vessel must stay on the cell above the ledge bedding {beddingTopCell}. "
+                + $"End state: {DescribeDropoutAround(deepFloorCell, VesselFirstPart)}. "
+                + $"Trace: {string.Join(" || ", trace)}");
+        }
+
         // ---- Pool geometry and aftermath observation ----
 
         /// <summary>
@@ -389,6 +672,22 @@ namespace CarryOn.Scenarios
             var code = World.BlockAt(new BlockPos(x, y, z)).Code?.ToString();
             Assert.True(code == expectedCode,
                 $"Wedge cell ({x},{y},{z}) should be {expectedCode}, found {code}");
+        }
+
+        /// <summary>
+        /// Places the first registry block whose code's first part matches -
+        /// for fixtures whose exact code is not worth pinning (the vanilla
+        /// bedding). Asserts the placed code for a self-documenting row
+        /// failure if the registry resolves differently than expected.
+        /// </summary>
+        private void PlaceFirstPartBlock(string firstCodePart, BlockPos cell)
+        {
+            var block = FindBlockByFirstCodePart(firstCodePart);
+            Assert.True(block != null, $"No {firstCodePart} block found in the block registry");
+            var code = block!.Code!.ToString();
+            World.SetBlock(code, cell);
+            Assert.Equal(code, World.BlockAt(cell).Code?.ToString());
+            AssertSolidBelow(cell);
         }
 
         private static bool IsSameCell(BlockPos a, BlockPos b)
