@@ -168,7 +168,9 @@ namespace CarryOn.Client.Logic.CarryRenderer
                     return stack;
                 }
 
-                current = current.GetTreeAttribute(part);
+                var next = current.GetTreeAttribute(part);
+                if (next == null) return null;
+                current = next;
             }
 
             return null;

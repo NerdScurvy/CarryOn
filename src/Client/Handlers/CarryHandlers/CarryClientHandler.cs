@@ -81,6 +81,7 @@ namespace CarryOn.Client.Handlers.CarryHandlers
 
             var player = api.World.Player;
             var hotbar = player.InventoryManager.GetHotbarInventory();
+            if (hotbar == null) return;
             for (var i = 0; i < hotbar.Count; i++)
             {
                 var slot = hotbar[i];

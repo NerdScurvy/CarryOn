@@ -173,7 +173,10 @@ namespace CarryOn.Client.Logic.CarryRenderer
             foreach (var key in keys)
             {
                 sb.Append(key).Append('=');
-                sb.Append(SerializeAttribute(tree[key], depth + 1));
+                if (tree.TryGetAttribute(key, out var value))
+                    sb.Append(SerializeAttribute(value, depth + 1));
+                else
+                    sb.Append("null");
                 sb.Append(';');
             }
 

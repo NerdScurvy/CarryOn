@@ -307,6 +307,10 @@ namespace CarryOn.Server.Logic
                     var failureCode = string.Empty;
 
                     var multiblockBehavior = item.block.GetBehavior<BlockBehaviorMultiblock>();
+                    if (multiblockBehavior == null)
+                    {
+                        continue;
+                    }
 
                     EnumHandling handling = EnumHandling.PreventDefault;
                     if (!multiblockBehavior.CanPlaceBlock(Api.World, null, testSelection, ref handling, ref failureCode))

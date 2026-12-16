@@ -74,7 +74,7 @@ namespace CarryOn.Common.Handlers.CarryHandlers
 
                 if (RefuseOutOfReachInteract(player, message.Position)) return;
 
-                if (behavior.CanInteract(player))
+                if (behavior?.CanInteract(player) == true)
                 {
                     if (message.Selection is not { } blockSelection) return;
                     blockSelection.Block = block;

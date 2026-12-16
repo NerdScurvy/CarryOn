@@ -657,6 +657,11 @@ namespace CarryOn.Common.Services
         public void LockHotbarSlots(IServerPlayer player)
         {
             var hotbar = player.InventoryManager.GetHotbarInventory();
+            if (hotbar == null)
+            {
+                api.Logger.Warning("CarryOn: LockHotbarSlots could not resolve hotbar inventory");
+                return;
+            }
             var slots = Enumerable.Range(0, hotbar.Count).Where(i => hotbar[i] is LockedItemSlot).ToList();
             if (serverChannel == null)
             {

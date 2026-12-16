@@ -173,7 +173,9 @@ namespace CarryOn.Server.Logic.BehavioralConditions
         private static void TryAddMatchBehavior(Dictionary<string, BlockBehaviorCarryable> matchBehaviors, string key, Block carryableBlock, bool loggingEnabled, ICoreAPI api)
         {
             if (matchBehaviors.ContainsKey(key)) return;
-            matchBehaviors[key] = carryableBlock.GetBehavior<BlockBehaviorCarryable>();
+            var behavior = carryableBlock.GetBehavior<BlockBehaviorCarryable>();
+            if (behavior == null) return;
+            matchBehaviors[key] = behavior;
             if (loggingEnabled) api.Logger.Debug($"CarryOn matchBehavior: {key} carryableBlock: {carryableBlock.Code}");
         }
 
