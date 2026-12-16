@@ -2,7 +2,7 @@
 	{
 		"file": "game:shapes/entity/humanoid/seraph-faceless",
 		"op": "add",
-		"path": "/elements/0/children/0/children/0/children/1/children/0/children/0/attachmentpoints/-",
+		"path": "/elements/0/children/0/children/0/children/1/children/0/children/0/attachmentPoints/-",
 		"value": {
 			"code": "carryon:FrontCarry",
 			"posX": -3.1134,
