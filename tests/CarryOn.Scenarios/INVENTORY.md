@@ -3,12 +3,12 @@
 
 ## Totals
 
-361 tests across 79 classes: 71 Atlas-boot classes, 8 plain test classes.
+363 tests across 79 classes: 71 Atlas-boot classes, 8 plain test classes.
 23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 359/359 with `summary`, 359/359 with `pins`, 359/359 with `role`.
+Rows: 361/361 with `summary`, 361/361 with `pins`, 361/361 with `role`.
 Classes: 79/79 with `area`, 79/79 with `summary`.
 
 ## Class list
@@ -87,7 +87,7 @@ Classes: 79/79 with `area`, 79/79 with `summary`.
 | TraderLandScenarios | Claims/Permissions | 3 | Atlas | An ownerless claim with the exact trader-worldgen recipe guards spawn, and the rows assert carry pickup and place-down on trader land match vanilla, with trunk straddles denied under the deliberately stricter whole-footprint gate. | fixtures/TrunkConfig |
 | TransformResolverRegistryScenarios | Recondition | 8 | Atlas | Public resolver-registry rows: root, attachment and entity transform group resolvers round-trip through register, lookup and unregister, a duplicate code is rejected without replacing the first registration, and the entity override chain consults resolvers in registration order with the first claim winning. | - |
 | TwoPlayerScenarios | Sync/Network | 3 | Atlas | Two-player scenarios with a second simulated client: carry state is server-authoritative and per-entity, world mutations and events are shared, and the carrying-player versus fresh-player pickup asymmetry holds through identical public calls. | - |
-| UnstableFallingDropScenarios | Drop | 12 | Atlas | Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior, and replication rows drop vessels and flowerpots over flat and wedge-floored water and onto slabs from quick and damage drops, tracing what the vanilla block simulation does with the placed blocks. | - |
+| UnstableFallingDropScenarios | Drop | 14 | Atlas | Dropped unstable-falling blocks and water: vessels and flowerpots dropped over flat, wedge-floored and open water are never placed into liquid or onto a submerged seabed, but land on reachable solid support or fall back to an entity near the player, while slab, bedding and attachment placements stay as vanilla accepts them. | - |
 | VehicleAttachScenarios | Pickup/Place-down | 8 | Atlas | Attach and detach rows over the real server message handlers and the guarded vanilla TryRemoveAttachment on a sailed cargo boat: the marked-stack attach round trip, the anti-yank block, the failure-code distinction, the unresolvable-stack gate with its creative recovery, and the attach reach gate. | - |
 | BehaviorGuardWiringTests | Client/Interaction | 3 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll IL and asserts a null guard branches between an as-cast and its first use in a ground-storage validator, with no server boot and no client tick executed. | - |
 | CarryabilitySyncWiringTests | Sync/Network | 4 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll metadata and IL and asserts a specific call or exception region is present in the carryability-sync and config-reload paths, with no server boot. | - |
@@ -1529,7 +1529,7 @@ Fixture: -
   Both players hold the grant at one cell, and after one player empties it the other player's pickup at the same position rejects as not-carryable.
   pins: World mutations are shared server state, so a cleared cell rejects for everyone alike.
 
-### UnstableFallingDropScenarios - Drop, Atlas, 12 row(s)
+### UnstableFallingDropScenarios - Drop, Atlas, 14 row(s)
 
 Fixture: -
 
@@ -1539,44 +1539,52 @@ Fixture: -
 - ``VesselPickupIntoHands_DefaultConfig`` — [premise]
   With vessel carrying at its default-on setting, a fired storage vessel fixture picks up into the hands carry and consumes the fixture cell.
   pins: The vessel acquire helper works end-to-end under the shipped default config.
-- ``VesselDropOverTwoWaterLayers_PlacesInTopLayer_ThenSinksToPoolFloor`` — [coverage]
-  A default-mode vessel drop over a still-water pool places the vessel into the top water layer, and the vanilla block simulation then sinks it to the pool floor.
-  pins: Liquid counts as support for a placement drop even for a block vanilla will not keep there, and the placed vessel sinks to the pool floor.
-  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands.
-- ``FlowerpotDropOverWater_PlacesInTopLayer_ThenSinksToPoolFloor`` — [coverage]
-  A default-mode flowerpot drop over a still-water pool places the pot into the top water layer, and the vanilla block simulation then sinks it to the pool floor.
-  pins: The over-water placement exposure holds for the unstable-falling family, not just vessels, and the placed flowerpot sinks to the pool floor.
-  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands.
-- ``DamageDropOverWater_PlacesVesselInTopLayer`` — [coverage]
-  A 5-point hit above the hands threshold, taken while standing over a still-water pool, drops the carried vessel into the pool's top water layer.
-  pins: The damage drop runs the same placement search as a quick-drop, placing the vessel onto liquid support from a living player.
-  caveat: Pins current behavior: the placement is expected to flip red-first when an unstable-support placement gate lands.
-- ``VesselDropSubmerged_PlacesOnWedgeStepFloor_ThenStays`` — [coverage]
-  A submerged vessel drop over a wedge-floored pool places the vessel onto a step-floor cell, and the vessel stays on that full-solid support rather than sliding down the wedge.
-  pins: A placement resting on full-solid rock under still water is stable: the vanilla block simulation does not slide it downhill, so the reported seabed slide must begin from partial or liquid support, not from solid-floor landings.
-  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands.
+- ``VesselDropOverWater_NotPlacedInLiquid_DoesNotSink`` — [coverage]
+  A vessel drop over a still-water pool lands on reachable solid support outside the water (the pool rim), is never placed into the liquid, and does not sink.
+  pins: Liquid targets are refused for unstable-falling blocks, so the search falls through to solid support and never places a vessel into water (the pre-gate sink is prevented).
+  caveat: Red-first against the pre-gate head: pre-fix the vessel placed into the top water layer and sank to the pool floor. Chest over-water rows must stay green.
+- ``FlowerpotDropOverWater_NotPlacedInLiquid_DoesNotSink`` — [coverage]
+  A flowerpot drop over a still-water pool lands on reachable solid support outside the water (the pool rim), is never placed into the liquid, and does not sink.
+  pins: The liquid-target refusal holds for the whole unstable-falling family, not just vessels.
+  caveat: Red-first against the pre-gate head: pre-fix the pot placed into the top water layer and sank to the pool floor.
+- ``DamageDropOverWater_NotPlacedInLiquid_DoesNotSink`` — [coverage]
+  A 5-point hit above the hands threshold, taken while standing over a still-water pool, drops the carried vessel onto reachable solid support outside the water, never into the liquid.
+  pins: The damage drop runs the same liquid-refusing search as a quick-drop: the alive-player exposure ends on dry support, not with a sinking placement.
+  caveat: Red-first against the pre-gate head: pre-fix the damage drop placed the vessel into the top water layer.
+- ``VesselDropSubmergedOnWedge_NotPlacedInLiquid`` — [coverage]
+  A submerged vessel drop over a wedge-floored pool lands on reachable solid support outside the water (the rim), not on the submerged step floor, and does not sink.
+  pins: The liquid-target refusal covers the wedge's water cells for unstable-falling blocks (pre-fix it placed onto a submerged step-floor cell and stayed).
+  caveat: Red-first against the pre-gate head: pre-fix the vessel placed onto the deepest in-range step-floor cell and stayed (a stable vanilla landing under water). The gate routes the drop to dry support on the rim instead.
+- ``VesselDropOverOpenWater_LandsEntityNearPlayer_NotIntoLiquid`` — [coverage]
+  A vessel drop over open water with no reachable solid support falls back to one carried-block entity near the player, floating at the water surface; no vessel is placed into the water and no items spill.
+  pins: When the liquid gate refuses every candidate, the default drop mode reaches the existing entity fallback near the player instead of losing the vessel in the water.
+  caveat: Red-first against the pre-gate head: pre-fix the vessel placed into the top water layer and sank. Needs both the liquid-target gate and the submerged-target check: open water with no shore is the fallback contract, not the shore path.
+- ``VesselDropOverSeagrassBed_NotPlacedOnSeabed_LandsOnRim`` — [coverage]
+  A vessel drop over a seagrass-covered pool floor is not placed on the submerged seabed; it lands on the reachable rim, and the seagrass and water cells stay intact.
+  pins: The gate covers submerged non-liquid targets (seagrass), not only the top water cell: an unstable block never ends up at the bottom of the water column.
+  caveat: Red-first against the liquid-target-only head: the seagrass cell is replaceable with solid support below, so the vessel was placed on the seabed. The submerged-target check is what routes it to the rim.
 - ``WorldAllowsFallingBlocks_Premise`` — [premise]
   The Atlas default world does not disable falling blocks, so the unstable-falling aftermath rows exercise the live simulation.
   pins: The aftermath rows run with the falling-block simulation enabled, not silently against a disabled gate.
 - ``VesselDropOnSlab_PlacesOnSlab_AndStays`` — [coverage]
   A vessel drop hovering over a slab on flat ground places the vessel onto the slab-top cell, and the vanilla block simulation leaves it there.
   pins: A full-footprint partial-height slab counts as support to the placement search AND to the vanilla unstable-falling behavior - a vessel resting on one is stable.
-  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer the gate must preserve for slabs.
+  caveat: Pins current behavior: partial-height slab support is accepted by both the placement search and vanilla; the liquid-target gate deliberately leaves slab placement untouched, and the stability half is the vanilla answer it must preserve.
 - ``VesselDropOnSlabAtLedge_PlacesOnSlab_AndStays`` — [coverage]
   A vessel dropped onto a slab at the deep water's edge lands on the slab-top cell and stays there - the stonepathslab support class is sufficient even one cell above deep water.
   pins: Partial-height full-footprint support does not topple a placed vessel, even perched above deep water; the reported hay-bed slide is a different support class, not any partial block.
-  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer the gate must preserve for slabs.
+  caveat: Pins current behavior: partial-height slab support is accepted by both the placement search and vanilla; the liquid-target gate deliberately leaves slab placement untouched, and the stability half is the vanilla answer it must preserve.
 - ``ChestDropOnSlab_PlacesOnSlab_AndStays`` — [control]
   A chest dropped onto the same slab geometry lands on the slab-top cell and stays there through the settle window.
   pins: Partial-height support is legitimate for blocks without the unstable-falling behavior: the placement search's slab handling must keep serving them.
 - ``VesselDropOnStrawBedding_PlacesOnBedding_AndStays`` — [coverage]
   A vessel drop hovering over straw bedding on flat ground places the vessel onto the cell above the bedding, and the vanilla block simulation leaves it there.
   pins: The straw-bedding support class - the reported hay bed - is sufficient vanilla support for a placed vessel; no static partial-support class topples it.
-  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer any gate must preserve for this support class.
+  caveat: Pins current behavior: partial-height bedding support is accepted by both the placement search and vanilla; the liquid-target gate deliberately leaves bedding placement untouched, and the stability half is the vanilla answer it must preserve.
 - ``VesselDropOnBeddingAtLedge_PlacesOnBedding_AndStays`` — [coverage]
   A vessel dropped onto straw bedding at the deep water's edge lands on the cell above the bedding and stays there - the reported hay-bed slide does not reproduce under static vanilla conditions.
   pins: The reported slide is not reproducible from a static partial-support placement in vanilla 1.22.7; the reproducible loss vector is the liquid-target sink, and a fix gate must preserve vanilla's own acceptance of partial static support.
-  caveat: Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half records a vanilla answer, which narrows the fix to the liquid-target case.
+  caveat: Pins current behavior: the placement half records vanilla's acceptance of partial static support; the stability half records the vanilla answer, which keeps the fix scoped to the liquid/submerged-target case.
 
 ### VehicleAttachScenarios - Pickup/Place-down, Atlas, 8 row(s)
 

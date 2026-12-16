@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Atlas.XUnit;
 using CarryOn.API.Common.Models;
@@ -12,19 +13,23 @@ namespace CarryOn.Scenarios
     /// <summary>
     /// Class U - dropped carried blocks on unstable support. The vanilla game
     /// gives fired storage vessels, flowerpots, planters and loot vessels an
-    /// unstable-falling block behavior: set on support it considers
-    /// insufficient, the block slides or falls, potentially far. The premise
-    /// rows (U1/U2/U7) pin the behavior discriminator, the vessel acquire
-    /// helper, and the falling-blocks world gate. The replication rows drop
-    /// such blocks over flat and wedge-floored water and onto slabs - from
-    /// quick and damage drops - assert where the placement search lands them,
-    /// and trace what the vanilla block simulation does with the placed
-    /// blocks afterwards. Chests never carry the behavior, so the chest rows
-    /// of GravityDropScenarios and the slab control here remain the controls
+    /// unstable-falling block behavior. The liquid-target rows (U3-U6c) pin
+    /// the placement gate: such blocks dropped over or into water are never
+    /// placed into liquid, onto a submerged seabed target, or anywhere they
+    /// would sink. The drop search refuses those targets for
+    /// unstable-falling blocks and keeps looking for the nearest solid
+    /// support (the shore, pool rim, or a partial block); when none is
+    /// reachable, the drop falls back to the carried-block entity near the
+    /// player (pre-gate the block was placed into the top water layer and
+    /// sank). The slab and bedding rows (U8-U12) are deliberately kept
+    /// guards: vanilla itself accepts partial static support, the gate must
+    /// not change that, and the rows stay in case vanilla behavior changes.
+    /// Chests never carry the behavior, so the chest rows of
+    /// GravityDropScenarios and the slab control here remain the controls
     /// for every vessel row.
     /// </summary>
     [Trait("area", "Drop")]
-    [Trait("summary", "Dropped carried blocks on unstable support: premise rows pin which default-carryable blocks carry the vanilla unstable-falling behavior, and replication rows drop vessels and flowerpots over flat and wedge-floored water and onto slabs from quick and damage drops, tracing what the vanilla block simulation does with the placed blocks.")]
+    [Trait("summary", "Dropped unstable-falling blocks and water: vessels and flowerpots dropped over flat, wedge-floored and open water are never placed into liquid or onto a submerged seabed, but land on reachable solid support or fall back to an entity near the player, while slab, bedding and attachment placements stay as vanilla accepts them.")]
     public class UnstableFallingDropScenarios : DropModeScenarioBase
     {
         private const string PlanterFirstPart = "clayplanter";
@@ -46,6 +51,16 @@ namespace CarryOn.Scenarios
         private const int WedgeX = 18;
         private const int WedgeZ = 14;
         private const int WedgeLength = 4;
+
+        // Open water for the no-reachable-support fallback row (U6b): a
+        // 9x9, 3-deep body. The drop search's default range-4 reach is
+        // entirely water, so no shore or rim support is available.
+        private const int OpenWaterX = 8;
+        private const int OpenWaterZ = 8;
+        private const int OpenWaterSize = 9;
+        private const int OpenWaterDepth = 3;
+
+        private const string SeagrassSectionCode = "game:aquatic-seagrass-green-section";
 
         // Aftermath observation: tick in windows and trace after each one,
         // so the vanilla block simulation's reaction is visible in the row's
@@ -118,18 +133,20 @@ namespace CarryOn.Scenarios
         // ---- U3-U5: flat-water replication rows ----
 
         /// <summary>
-        /// U3 - the vessel twin of the chest over-water row: the default drop
-        /// mode places the vessel into the pool's top water layer (the
-        /// search treats liquid as support), and the vanilla block simulation
-        /// then reacts to the freshly-placed unsupported vessel. The
-        /// aftermath assert pins the observed end state.
+        /// U3 - the vessel over-water row, post-gate: the drop search refuses
+        /// liquid targets for an unstable-falling block and keeps looking for
+        /// solid support. The pool rim is reachable, so the vessel lands there
+        /// and is never placed into the water. (U6b pins the entity fallback
+        /// for open water where no support is reachable.) What must not
+        /// happen is a placement into the liquid that sinks - the pre-gate
+        /// behavior this row pinned.
         /// </summary>
-        [Trait("summary", "A default-mode vessel drop over a still-water pool places the vessel into the top water layer, and the vanilla block simulation then sinks it to the pool floor.")]
-        [Trait("pins", "Liquid counts as support for a placement drop even for a block vanilla will not keep there, and the placed vessel sinks to the pool floor.")]
+        [Trait("summary", "A vessel drop over a still-water pool lands on reachable solid support outside the water (the pool rim), is never placed into the liquid, and does not sink.")]
+        [Trait("pins", "Liquid targets are refused for unstable-falling blocks, so the search falls through to solid support and never places a vessel into water (the pre-gate sink is prevented).")]
         [Trait("role", "coverage")]
-        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands.")]
+        [Trait("caveat", "Red-first against the pre-gate head: pre-fix the vessel placed into the top water layer and sank to the pool floor. Chest over-water rows must stay green.")]
         [AtlasScenario(RollbackWorld = true)]
-        public async Task VesselDropOverTwoWaterLayers_PlacesInTopLayer_ThenSinksToPoolFloor()
+        public async Task VesselDropOverWater_NotPlacedInLiquid_DoesNotSink()
         {
             AssertPremise();
 
@@ -148,36 +165,27 @@ namespace CarryOn.Scenarios
 
             AssertCarryCleared(player);
             Assert.Single(Drops);
-            Assert.True(Drops[0].BlockPlaced,
-                "The default drop mode must place the vessel before considering its fallback");
             Assert.Same(player.Entity, Drops[0].Entity);
+            Assert.True(Drops[0].BlockPlaced,
+                "The reachable pool rim must win over the entity fallback: the drop search must place the vessel on solid support");
 
-            var placed = CellsAroundWithFirstPart(surfaceCenter, 2, 2, VesselFirstPart);
-            Assert.Single(placed);
-            Assert.True(placed[0].Y == poolTopY,
-                $"Vessel must replace the top water layer at y={poolTopY}, found y={placed[0].Y}");
-            AssertInsideBasin(placed[0], basinMin);
-
-            var trace = await SettleAndTraceAsync(surfaceCenter, VesselFirstPart);
-            var settled = CellsAroundWithFirstPart(surfaceCenter, 6, 4, VesselFirstPart);
-            Assert.True(settled.Count == 1 && settled[0].Y == basinMin.Y,
-                $"Aftermath: expected the placed vessel to sink to the pool floor (y={basinMin.Y}). "
-                + $"End state: {DescribeDropoutAround(surfaceCenter, VesselFirstPart)}. "
-                + $"Trace: {string.Join(" || ", trace)}");
+            AssertPlacedOnSupportOutsideBasin(surfaceCenter, basinMin, 2, 2, poolTopY, 6, VesselFirstPart);
+            AssertWaterCell(basinMin, poolTopY);       // the drop column stays water
+            AssertWaterCell(basinMin, poolTopY - 1);   // and the layer below it
         }
 
         /// <summary>
-        /// U4 - the flowerpot over-water row: a second default-carryable
-        /// unstable-family member through the same geometry, proving the
-        /// exposure is the behavior class rather than a vessel-specific
-        /// quirk. Same placement pin, same aftermath observation.
+        /// U4 - the flowerpot over-water row, post-gate: the liquid-target
+        /// refusal holds for the whole unstable-falling family, not just
+        /// vessels. The pot is not placed into water; it lands on the
+        /// reachable solid support outside the basin (the pool rim).
         /// </summary>
-        [Trait("summary", "A default-mode flowerpot drop over a still-water pool places the pot into the top water layer, and the vanilla block simulation then sinks it to the pool floor.")]
-        [Trait("pins", "The over-water placement exposure holds for the unstable-falling family, not just vessels, and the placed flowerpot sinks to the pool floor.")]
+        [Trait("summary", "A flowerpot drop over a still-water pool lands on reachable solid support outside the water (the pool rim), is never placed into the liquid, and does not sink.")]
+        [Trait("pins", "The liquid-target refusal holds for the whole unstable-falling family, not just vessels.")]
         [Trait("role", "coverage")]
-        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands.")]
+        [Trait("caveat", "Red-first against the pre-gate head: pre-fix the pot placed into the top water layer and sank to the pool floor.")]
         [AtlasScenario(RollbackWorld = true)]
-        public async Task FlowerpotDropOverWater_PlacesInTopLayer_ThenSinksToPoolFloor()
+        public async Task FlowerpotDropOverWater_NotPlacedInLiquid_DoesNotSink()
         {
             AssertPremise();
 
@@ -196,38 +204,28 @@ namespace CarryOn.Scenarios
 
             AssertCarryCleared(player);
             Assert.Single(Drops);
-            Assert.True(Drops[0].BlockPlaced,
-                "The default drop mode must place the flowerpot before considering its fallback");
             Assert.Same(player.Entity, Drops[0].Entity);
+            Assert.True(Drops[0].BlockPlaced,
+                "The reachable pool rim must win over the entity fallback: the drop search must place the pot on solid support");
 
-            var placed = CellsAroundWithFirstPart(surfaceCenter, 2, 2, FlowerpotFirstPart);
-            Assert.Single(placed);
-            Assert.True(placed[0].Y == poolTopY,
-                $"Flowerpot must replace the top water layer at y={poolTopY}, found y={placed[0].Y}");
-            AssertInsideBasin(placed[0], basinMin);
-
-            var trace = await SettleAndTraceAsync(surfaceCenter, FlowerpotFirstPart);
-            var settled = CellsAroundWithFirstPart(surfaceCenter, 6, 4, FlowerpotFirstPart);
-            Assert.True(settled.Count == 1 && settled[0].Y == basinMin.Y,
-                $"Aftermath: expected the placed flowerpot to sink to the pool floor (y={basinMin.Y}). "
-                + $"End state: {DescribeDropoutAround(surfaceCenter, FlowerpotFirstPart)}. "
-                + $"Trace: {string.Join(" || ", trace)}");
+            AssertPlacedOnSupportOutsideBasin(surfaceCenter, basinMin, 2, 2, poolTopY, 6, FlowerpotFirstPart);
+            AssertWaterCell(basinMin, poolTopY);
+            AssertWaterCell(basinMin, poolTopY - 1);
         }
 
         /// <summary>
-        /// U5 - the alive-player damage vector: a sub-lethal hit above the
-        /// hands threshold while standing over the pool drops the carried
-        /// vessel through the same placement search as a quick-drop. The
-        /// death path already lands carried blocks as entities (vanilla
-        /// refuses a dead player's world write); this row pins the exposure
-        /// that remains - damage and quick drops from a living player.
+        /// U5 - the alive-player damage vector, post-gate: a sub-lethal hit
+        /// above the hands threshold while standing over the pool drops the
+        /// carried vessel through the same refused-search path - it lands on
+        /// the reachable solid support, never into the water, and does not
+        /// sink.
         /// </summary>
-        [Trait("summary", "A 5-point hit above the hands threshold, taken while standing over a still-water pool, drops the carried vessel into the pool's top water layer.")]
-        [Trait("pins", "The damage drop runs the same placement search as a quick-drop, placing the vessel onto liquid support from a living player.")]
+        [Trait("summary", "A 5-point hit above the hands threshold, taken while standing over a still-water pool, drops the carried vessel onto reachable solid support outside the water, never into the liquid.")]
+        [Trait("pins", "The damage drop runs the same liquid-refusing search as a quick-drop: the alive-player exposure ends on dry support, not with a sinking placement.")]
         [Trait("role", "coverage")]
-        [Trait("caveat", "Pins current behavior: the placement is expected to flip red-first when an unstable-support placement gate lands.")]
+        [Trait("caveat", "Red-first against the pre-gate head: pre-fix the damage drop placed the vessel into the top water layer.")]
         [AtlasScenario(RollbackWorld = true)]
-        public async Task DamageDropOverWater_PlacesVesselInTopLayer()
+        public async Task DamageDropOverWater_NotPlacedInLiquid_DoesNotSink()
         {
             AssertPremise();
 
@@ -248,42 +246,35 @@ namespace CarryOn.Scenarios
 
             AssertCarryCleared(player);
             Assert.Single(Drops);
-            Assert.True(Drops[0].BlockPlaced,
-                "The damage drop must place the vessel before considering its fallback");
             Assert.Same(player.Entity, Drops[0].Entity);
+            Assert.True(Drops[0].BlockPlaced,
+                "The reachable pool rim must win over the entity fallback: the damage drop must place the vessel on solid support");
 
-            var placed = CellsAroundWithFirstPart(surfaceCenter, 2, 2, VesselFirstPart);
-            Assert.Single(placed);
-            Assert.True(placed[0].Y == poolTopY,
-                $"Vessel must land in the top water layer at y={poolTopY}, found y={placed[0].Y}");
-            AssertInsideBasin(placed[0], basinMin);
+            AssertPlacedOnSupportOutsideBasin(surfaceCenter, basinMin, 2, 2, poolTopY, 6, VesselFirstPart);
+            AssertWaterCell(basinMin, poolTopY);
+            AssertWaterCell(basinMin, poolTopY - 1);
         }
 
         /// <summary>
-        /// U6 - the wedge row: a submerged drop over a stepped pool floor.
-        /// The placement search lands the vessel on the deepest in-range
-        /// step-floor cell, and the aftermath observes whether the vanilla
-        /// block simulation slides it downhill. A full-solid step floor is
-        /// the support class the reported seabed slide would have to start
-        /// from if solid landings cascaded - this row pins which way that
-        /// answers.
+        /// U6 - the wedge row, post-gate: a submerged drop over a stepped
+        /// pool floor. The gate refuses liquid targets for the unstable
+        /// vessel and keeps looking for solid support; the rim is reachable,
+        /// so the drop lands there instead of on a submerged step-floor cell.
+        /// (Pre-fix the vessel placed onto the deepest in-range step-floor
+        /// cell and stayed - stable, but underwater.)
         /// </summary>
-        [Trait("summary", "A submerged vessel drop over a wedge-floored pool places the vessel onto a step-floor cell, and the vessel stays on that full-solid support rather than sliding down the wedge.")]
-        [Trait("pins", "A placement resting on full-solid rock under still water is stable: the vanilla block simulation does not slide it downhill, so the reported seabed slide must begin from partial or liquid support, not from solid-floor landings.")]
+        [Trait("summary", "A submerged vessel drop over a wedge-floored pool lands on reachable solid support outside the water (the rim), not on the submerged step floor, and does not sink.")]
+        [Trait("pins", "The liquid-target refusal covers the wedge's water cells for unstable-falling blocks (pre-fix it placed onto a submerged step-floor cell and stayed).")]
         [Trait("role", "coverage")]
-        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands.")]
+        [Trait("caveat", "Red-first against the pre-gate head: pre-fix the vessel placed onto the deepest in-range step-floor cell and stayed (a stable vanilla landing under water). The gate routes the drop to dry support on the rim instead.")]
         [AtlasScenario(RollbackWorld = true)]
-        public async Task VesselDropSubmerged_PlacesOnWedgeStepFloor_ThenStays()
+        public async Task VesselDropSubmergedOnWedge_NotPlacedInLiquid()
         {
             AssertPremise();
 
             BlockPos basinMin = Pt(WedgeX, 0, WedgeZ);
             await BuildWedgePoolAsync(basinMin);
             int waterTop = basinMin.Y + WedgeLength;
-            // The deepest in-range floor-adjacent cell below the middle-step
-            // drop spot: the z=15 step's floor top is basinMin.Y+1, so its
-            // lowest water cell is one higher.
-            BlockPos placedCell = new(basinMin.X, basinMin.Y + 2, basinMin.Z + 1);
             BlockPos dropSpot = new(basinMin.X, waterTop, basinMin.Z + 2);
             var player = await JoinPlayer("WedgeDropper");
             await AcquireVesselAsync(player, Pt(24, 1, 18));
@@ -296,23 +287,116 @@ namespace CarryOn.Scenarios
 
             AssertCarryCleared(player);
             Assert.Single(Drops);
-            Assert.True(Drops[0].BlockPlaced,
-                "The default drop mode must place the vessel before considering its fallback");
             Assert.Same(player.Entity, Drops[0].Entity);
+            Assert.True(Drops[0].BlockPlaced,
+                "The reachable wedge rim must win over the entity fallback: the drop search must place the vessel on solid support");
 
-            var placed = CellsAroundWithFirstPart(placedCell, 6, 5, VesselFirstPart);
-            Assert.Single(placed);
-            Assert.True(IsSameCell(placed[0], placedCell),
-                $"Vessel must land on the wedge step floor-adjacent cell {placedCell}, found {FormatCells(placed)}. "
-                + $"Basin state: {DescribeDropoutAround(placedCell, VesselFirstPart)}");
+            AssertPlacedOnSupportOutsideBasin(dropSpot, basinMin, 2, WedgeLength, waterTop, 8, VesselFirstPart);
+            AssertWaterCell(basinMin, waterTop, 2);   // the drop column stays water
+        }
 
-            var trace = await SettleAndTraceAsync(placedCell, VesselFirstPart);
-            var settled = CellsAroundWithFirstPart(placedCell, 6, 5, VesselFirstPart);
-            Assert.True(settled.Count == 1 && IsSameCell(settled[0], placedCell),
-                $"Aftermath: expected the vessel to stay on the wedge step cell {placedCell} "
-                + "- full-solid support under water is what a stable placement looks like. "
-                + $"End state: {DescribeDropoutAround(placedCell, VesselFirstPart)}. "
-                + $"Trace: {string.Join(" || ", trace)}");
+        /// <summary>
+        /// U6b - the fallback row: open water with no solid support inside
+        /// the drop search's reach. The gate refuses the water cells and the
+        /// search finds nothing to stand on, so the default
+        /// EntityOnFailedPlacement path spawns the carried-block entity near
+        /// the player (normal gravity resolution floats it at the water
+        /// surface). Pre-gate the vessel was placed into the top water layer
+        /// and sank to the bottom.
+        /// </summary>
+        [Trait("summary", "A vessel drop over open water with no reachable solid support falls back to one carried-block entity near the player, floating at the water surface; no vessel is placed into the water and no items spill.")]
+        [Trait("pins", "When the liquid gate refuses every candidate, the default drop mode reaches the existing entity fallback near the player instead of losing the vessel in the water.")]
+        [Trait("role", "coverage")]
+        [Trait("caveat", "Red-first against the pre-gate head: pre-fix the vessel placed into the top water layer and sank. Needs both the liquid-target gate and the submerged-target check: open water with no shore is the fallback contract, not the shore path.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task VesselDropOverOpenWater_LandsEntityNearPlayer_NotIntoLiquid()
+        {
+            AssertPremise();
+
+            BlockPos waterMin = Pt(OpenWaterX, 0, OpenWaterZ);
+            await BuildOpenWaterAsync(waterMin, OpenWaterSize, OpenWaterDepth);
+            int surfaceY = waterMin.Y + OpenWaterDepth - 1;
+            int centerX = waterMin.X + OpenWaterSize / 2;
+            int centerZ = waterMin.Z + OpenWaterSize / 2;
+            BlockPos surfaceCenter = new(centerX, surfaceY, centerZ);
+
+            var player = await JoinPlayer("OpenWaterDropper");
+            await AcquireVesselAsync(player, Pt(24, 1, 18));
+
+            // Hover five cells above the surface: the search's radius stays
+            // inside the open water, so no shore or rim support is reachable.
+            await player.TeleportTo(new BlockPos(centerX, surfaceY + 5, centerZ));
+            using (SubscribeBlockDropped())
+            {
+                DropHands(player);
+            }
+
+            AssertCarryCleared(player);
+            Assert.Single(Drops);
+            Assert.Same(player.Entity, Drops[0].Entity);
+            Assert.False(Drops[0].BlockPlaced,
+                "No solid support is reachable over open water, so the drop must take the entity fallback");
+
+            var entities = CarriedBlockEntitiesAround(surfaceCenter, 6);
+            Assert.True(entities.Count == 1,
+                $"Expected exactly one carried-block entity near the drop, found {entities.Count}. "
+                + $"State: {DescribeDropoutAround(surfaceCenter, VesselFirstPart)}");
+            var entity = entities[0];
+            Assert.True(entity.Pos.Y >= surfaceY + 0.5 && entity.Pos.Y <= surfaceY + 0.506,
+                $"Fallback entity must float at the water surface ~{surfaceY + 0.5:F2}, found {entity.Pos.Y:F2}");
+
+            var playerCell = player.Entity.Pos.AsBlockPos;
+            var entityCell = entity.Pos.AsBlockPos;
+            Assert.True(Math.Abs(entityCell.X - playerCell.X) <= 2 && Math.Abs(entityCell.Z - playerCell.Z) <= 2,
+                $"Fallback entity must spawn near the player ({playerCell}), found {entityCell}");
+
+            Assert.Empty(CellsAroundWithFirstPart(surfaceCenter, 6, 6, VesselFirstPart));
+            Assert.Equal(0, CountItemEntitiesAround(surfaceCenter, 6));
+            AssertWaterCell(waterMin, surfaceY, OpenWaterSize / 2);
+        }
+
+        /// <summary>
+        /// U6c - the submerged-target row: the pool floor is covered with a
+        /// water plant (seagrass), which is replaceable and passable but not
+        /// liquid. The target-cell liquid check alone would accept it (solid
+        /// floor below), place the vessel on the seabed and leave it at the
+        /// bottom of the water column. The submerged-target check refuses it
+        /// too, so the drop lands on the reachable rim and the seagrass stays
+        /// untouched.
+        /// </summary>
+        [Trait("summary", "A vessel drop over a seagrass-covered pool floor is not placed on the submerged seabed; it lands on the reachable rim, and the seagrass and water cells stay intact.")]
+        [Trait("pins", "The gate covers submerged non-liquid targets (seagrass), not only the top water cell: an unstable block never ends up at the bottom of the water column.")]
+        [Trait("role", "coverage")]
+        [Trait("caveat", "Red-first against the liquid-target-only head: the seagrass cell is replaceable with solid support below, so the vessel was placed on the seabed. The submerged-target check is what routes it to the rim.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task VesselDropOverSeagrassBed_NotPlacedOnSeabed_LandsOnRim()
+        {
+            AssertPremise();
+
+            BlockPos basinMin = Pt(PoolX, 0, PoolZ);
+            await BuildWaterPool(basinMin, PoolDepth);
+            int poolTopY = basinMin.Y + PoolDepth - 1;
+            BlockPos surfaceCenter = new(basinMin.X, poolTopY, basinMin.Z);
+
+            PlaceSeagrassBed(basinMin, 2, 2);
+            var player = await JoinPlayer("SeagrassDropper");
+            await AcquireVesselAsync(player, Pt(24, 1, 18));
+
+            await player.TeleportTo(Pt(PoolX, 6, PoolZ));
+            using (SubscribeBlockDropped())
+            {
+                DropHands(player);
+            }
+
+            AssertCarryCleared(player);
+            Assert.Single(Drops);
+            Assert.Same(player.Entity, Drops[0].Entity);
+            Assert.True(Drops[0].BlockPlaced,
+                "The reachable pool rim must win over the entity fallback: the drop search must place the vessel on solid support");
+
+            AssertPlacedOnSupportOutsideBasin(surfaceCenter, basinMin, 2, 2, poolTopY, 6, VesselFirstPart);
+            AssertSeagrassBed(basinMin, 2, 2);
+            AssertWaterCell(basinMin, poolTopY);
         }
 
         /// <summary>
@@ -351,7 +435,7 @@ namespace CarryOn.Scenarios
         [Trait("summary", "A vessel drop hovering over a slab on flat ground places the vessel onto the slab-top cell, and the vanilla block simulation leaves it there.")]
         [Trait("pins", "A full-footprint partial-height slab counts as support to the placement search AND to the vanilla unstable-falling behavior - a vessel resting on one is stable.")]
         [Trait("role", "coverage")]
-        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer the gate must preserve for slabs.")]
+        [Trait("caveat", "Pins current behavior: partial-height slab support is accepted by both the placement search and vanilla; the liquid-target gate deliberately leaves slab placement untouched, and the stability half is the vanilla answer it must preserve.")]
         [AtlasScenario(RollbackWorld = true)]
         public async Task VesselDropOnSlab_PlacesOnSlab_AndStays()
         {
@@ -406,7 +490,7 @@ namespace CarryOn.Scenarios
         [Trait("summary", "A vessel dropped onto a slab at the deep water's edge lands on the slab-top cell and stays there - the stonepathslab support class is sufficient even one cell above deep water.")]
         [Trait("pins", "Partial-height full-footprint support does not topple a placed vessel, even perched above deep water; the reported hay-bed slide is a different support class, not any partial block.")]
         [Trait("role", "coverage")]
-        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer the gate must preserve for slabs.")]
+        [Trait("caveat", "Pins current behavior: partial-height slab support is accepted by both the placement search and vanilla; the liquid-target gate deliberately leaves slab placement untouched, and the stability half is the vanilla answer it must preserve.")]
         [AtlasScenario(RollbackWorld = true)]
         public async Task VesselDropOnSlabAtLedge_PlacesOnSlab_AndStays()
         {
@@ -516,7 +600,7 @@ namespace CarryOn.Scenarios
         [Trait("summary", "A vessel drop hovering over straw bedding on flat ground places the vessel onto the cell above the bedding, and the vanilla block simulation leaves it there.")]
         [Trait("pins", "The straw-bedding support class - the reported hay bed - is sufficient vanilla support for a placed vessel; no static partial-support class topples it.")]
         [Trait("role", "coverage")]
-        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half is a vanilla answer any gate must preserve for this support class.")]
+        [Trait("caveat", "Pins current behavior: partial-height bedding support is accepted by both the placement search and vanilla; the liquid-target gate deliberately leaves bedding placement untouched, and the stability half is the vanilla answer it must preserve.")]
         [AtlasScenario(RollbackWorld = true)]
         public async Task VesselDropOnStrawBedding_PlacesOnBedding_AndStays()
         {
@@ -569,7 +653,7 @@ namespace CarryOn.Scenarios
         [Trait("summary", "A vessel dropped onto straw bedding at the deep water's edge lands on the cell above the bedding and stays there - the reported hay-bed slide does not reproduce under static vanilla conditions.")]
         [Trait("pins", "The reported slide is not reproducible from a static partial-support placement in vanilla 1.22.7; the reproducible loss vector is the liquid-target sink, and a fix gate must preserve vanilla's own acceptance of partial static support.")]
         [Trait("role", "coverage")]
-        [Trait("caveat", "Pins current behavior: the placement half is expected to flip red-first when an unstable-support placement gate lands; the stability half records a vanilla answer, which narrows the fix to the liquid-target case.")]
+        [Trait("caveat", "Pins current behavior: the placement half records vanilla's acceptance of partial static support; the stability half records the vanilla answer, which keeps the fix scoped to the liquid/submerged-target case.")]
         [AtlasScenario(RollbackWorld = true)]
         public async Task VesselDropOnBeddingAtLedge_PlacesOnBedding_AndStays()
         {
@@ -693,10 +777,89 @@ namespace CarryOn.Scenarios
         // IsSameCell) live on the shared base - the attachment class uses
         // them too.
 
-        private void AssertInsideBasin(BlockPos p, BlockPos basinMin)
+        /// <summary>Asserts a pool water cell is still water (no placement into it).</summary>
+        private void AssertWaterCell(BlockPos basinMin, int y, int dzOffset = 0)
         {
-            Assert.True(p.X >= basinMin.X && p.X <= basinMin.X + 1 && p.Z >= basinMin.Z && p.Z <= basinMin.Z + 1,
-                $"Expected a pool-footprint cell, found {p}");
+            var code = World.BlockAt(new BlockPos(basinMin.X, y, basinMin.Z + dzOffset)).Code?.ToString();
+            Assert.True(code == WaterCode,
+                $"Water cell ({basinMin.X},{y},{basinMin.Z + dzOffset}) must stay water, found {code}");
+        }
+
+        /// <summary>
+        /// Pins the gate's shore outcome: the unstable-falling block is placed
+        /// on solid support outside the basin and never into the liquid, with
+        /// no entity or item fallback. The dedicated rows U6b (no reachable
+        /// support) and U6c (submerged seabed target) pin the other side.
+        /// </summary>
+        private void AssertPlacedOnSupportOutsideBasin(
+            BlockPos center, BlockPos basinMin, int basinWidthX, int basinWidthZ,
+            int surfaceY, int yRadius, string firstCodePart)
+        {
+            var placed = CellsAroundWithFirstPart(center, 6, yRadius, firstCodePart);
+            Assert.True(placed.Count == 1,
+                $"Expected exactly one placed {firstCodePart} block on solid support, found {FormatCells(placed)}. "
+                + $"State: {DescribeDropoutAround(center, firstCodePart)}");
+
+            var cell = placed[0];
+            bool insideFootprint = cell.X >= basinMin.X && cell.X < basinMin.X + basinWidthX
+                && cell.Z >= basinMin.Z && cell.Z < basinMin.Z + basinWidthZ;
+            Assert.True(!insideFootprint || cell.Y > surfaceY,
+                $"Placed {firstCodePart} at {cell} is inside the basin at/below the water surface y={surfaceY}; "
+                + $"the liquid/submerged-target gate did not hold. State: {DescribeDropoutAround(center, firstCodePart)}");
+
+            Assert.Empty(CarriedBlockEntitiesAround(center, 4));
+            Assert.Equal(0, CountItemEntitiesAround(center, 4));
+        }
+
+        /// <summary>
+        /// Builds a square open-water body with no rim or shore inside the
+        /// drop search's radius-2 reach: the fallback row's fixture.
+        /// </summary>
+        private async Task BuildOpenWaterAsync(BlockPos min, int size, int depth)
+        {
+            int topY = min.Y + depth - 1;
+            for (int x = min.X; x < min.X + size; x++)
+            for (int z = min.Z; z < min.Z + size; z++)
+            for (int y = min.Y; y <= topY; y++)
+                World.SetBlock(WaterCode, new BlockPos(x, y, z));
+
+            await World.Ticks(20);
+
+            int centerX = min.X + size / 2;
+            int centerZ = min.Z + size / 2;
+            Assert.Equal(WaterCode, World.BlockAt(new BlockPos(centerX, topY, centerZ)).Code?.ToString());
+            Assert.Equal(WaterCode, World.BlockAt(new BlockPos(min.X, topY, min.Z)).Code?.ToString());
+        }
+
+        /// <summary>
+        /// Covers the pool floor with seagrass: a replaceable, passable,
+        /// non-liquid target that the target-cell liquid check alone would
+        /// accept (solid floor below).
+        /// </summary>
+        private void PlaceSeagrassBed(BlockPos basinMin, int widthX, int widthZ)
+        {
+            var block = FindBlockByFirstCodePart("aquatic", SeagrassSectionCode);
+            Assert.True(block != null, $"No {SeagrassSectionCode} block found in the block registry");
+
+            for (int dx = 0; dx < widthX; dx++)
+            for (int dz = 0; dz < widthZ; dz++)
+                World.SetBlock(SeagrassSectionCode, new BlockPos(basinMin.X + dx, basinMin.Y, basinMin.Z + dz));
+
+            AssertSeagrassBed(basinMin, widthX, widthZ);
+        }
+
+        /// <summary>Asserts the pool-floor seagrass survived the drop untouched.</summary>
+        private void AssertSeagrassBed(BlockPos basinMin, int widthX, int widthZ)
+        {
+            for (int dx = 0; dx < widthX; dx++)
+            for (int dz = 0; dz < widthZ; dz++)
+            {
+                var cell = new BlockPos(basinMin.X + dx, basinMin.Y, basinMin.Z + dz);
+                var code = World.BlockAt(cell).Code?.ToString();
+                Assert.True(code == SeagrassSectionCode,
+                    $"Seagrass at {cell} must stay untouched (no vessel placed on the submerged seabed), found {code}. "
+                    + $"State: {DescribeDropoutAround(cell, VesselFirstPart)}");
+            }
         }
 
         // ---- Behavior scan ----

@@ -5,6 +5,17 @@ All notable changes to **Carry On** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **A carried unstable-falling block dropped over water no longer ends up at
+  the bottom.** Storage vessels, flowerpots, planters, and loot vessels are no
+  longer placed into liquid or onto a submerged seabed target by the drop
+  search. It now lands on the nearest reachable solid support (shore, pool
+  rim, or partial block); when none is reachable, it falls back to the dropped
+  block entity near the player. Chests and hand placement are unchanged.
+
 ## [2.0.0-rc.2] - 2026-10-17
 
 A focused bug-fix release candidate on top of v2.0.0-rc.1. Requires Vintage Story
