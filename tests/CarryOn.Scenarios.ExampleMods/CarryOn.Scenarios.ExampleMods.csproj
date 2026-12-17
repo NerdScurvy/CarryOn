@@ -8,10 +8,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
 		<PackageReference Include="xunit" Version="2.9.*" />
-		<PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
-		<PackageReference Include="Pixnop.Atlas.XUnit" Version="0.13.1" />
+		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+		<PackageReference Include="Pixnop.Atlas.XUnit" Version="0.16.1" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -32,6 +32,10 @@
 			<HintPath>$(VINTAGE_STORY)/Mods/VSSurvivalMod.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
+		<Reference Include="Newtonsoft.Json">
+			<HintPath>$(VINTAGE_STORY)/Lib/Newtonsoft.Json.dll</HintPath>
+			<Private>false</Private>
+		</Reference>            
 	</ItemGroup>
 
 	<ItemGroup>
