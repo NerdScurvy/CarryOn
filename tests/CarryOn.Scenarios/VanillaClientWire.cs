@@ -134,6 +134,20 @@ namespace CarryOn.Scenarios
         /// </summary>
         public static VanillaClientWire Tap(ITestPlayer player)
         {
+            // Atlas 0.16+ drains the player connection on every server pass and drops
+            // undecoded packet kinds (ExchangeBlock/BlockEntities/IngameError are not exposed
+            // by IClientObservations). A reflection-based raw-buffer tap cannot observe those
+            // packets on 0.16+, and absence assertions would be false-green.
+            var unreadPacketsProp = player.Client.GetType().GetProperty("UnreadPackets");
+            if (unreadPacketsProp != null)
+            {
+                throw new InvalidOperationException(
+                    "VanillaClientWire.Tap is incompatible with this Atlas version (0.16+ drains the " +
+                    "connection each server pass and does not expose ExchangeBlock/BlockEntities/IngameError " +
+                    "observations). Rework the scenario to use supported Atlas observations or server/world state " +
+                    "assertions. Marked with Trait(\"kind\",\"wire-tap\").");
+            }
+
             var client = ResolveClient(player);
             var blockUpdates = new List<BlockUpdate>();
             var blockEntityUpdates = new List<BlockEntityUpdate>();
@@ -305,16 +319,41 @@ namespace CarryOn.Scenarios
         private static DummyTcpNetClient ResolveClient(ITestPlayer player)
         {
             var observations = player.Client;
-            clientField ??= observations.GetType().GetField("_client", InstancePrivate)
-                ?? throw new InvalidOperationException(
-                    "Atlas ClientObservations._client field not found - Atlas internals "
-                    + "changed; update VanillaClientWire (expected private field '_client' "
-                    + "on the concrete IClientObservations implementation).");
+            if (clientField == null)
+            {
+                var type = observations.GetType();
+                // Atlas 0.15+ stores the dummy client as a private field named "_client".
+                // Walk the type hierarchy and fall back to any DummyTcpNetClient-typed field
+                // so minor internal renames do not break the tap.
+                for (var t = type; t != null && clientField == null; t = t.BaseType)
+                {
+                    clientField = t.GetField("_client", InstancePrivate);
+                }
+
+                if (clientField == null)
+                {
+                    for (var t = type; t != null && clientField == null; t = t.BaseType)
+                    {
+                        clientField = t.GetFields(InstancePrivate)
+                            .FirstOrDefault(f => typeof(DummyTcpNetClient).IsAssignableFrom(f.FieldType));
+                    }
+                }
+            }
+
+            if (clientField == null)
+            {
+                throw new InvalidOperationException(
+                    "Atlas ClientObservations client field not found - Atlas internals "
+                    + "changed; update VanillaClientWire (expected a private DummyTcpNetClient field "
+                    + "on the concrete IClientObservations implementation). NOTE: Atlas 0.16+ drains the "
+                    + "player connection every server pass and drops undecoded packets, so raw-buffer "
+                    + "tapping is not a reliable observation channel on 0.16+.");
+            }
 
             if (clientField.GetValue(observations) is not DummyTcpNetClient dummyClient)
             {
                 throw new InvalidOperationException(
-                    "Atlas ClientObservations._client is not a DummyTcpNetClient - the "
+                    "Atlas client observation field is not a DummyTcpNetClient - the "
                     + "harness's player connection mechanism changed; update VanillaClientWire.");
             }
 

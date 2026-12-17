@@ -34,7 +34,8 @@ namespace CarryOn.Scenarios.ExampleMods
     [Trait("area", "Example mods")]
     [Trait("summary", "RackEmUp end-to-end rows: drive the real put/take handlers against a placed vanilla mold rack and assert the slot and inventory truth plus the client-visible transfer toasts.")]
     [AtlasDataFiles("fixtures/ModConfig", TargetPath = "ModConfig")]
-    public class RackEmUpScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class RackEmUpScenarios : CarryOnScenarioBase
     {
         private const int RackSlot = 2;
 
@@ -120,6 +121,10 @@ namespace CarryOn.Scenarios.ExampleMods
         [Trait("role", "contract")]
         [Trait("decision", "18")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task PutOntoOccupiedSlot_RejectsKeepsCarry()
         {
             var rackEntity = PlaceMoldRack();
@@ -163,6 +168,10 @@ namespace CarryOn.Scenarios.ExampleMods
         [Trait("role", "contract")]
         [Trait("decision", "18")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task PutIncompatibleMold_AnvilMoldRejectsKeepsCarry()
         {
             var rackEntity = PlaceMoldRack();
@@ -203,6 +212,10 @@ namespace CarryOn.Scenarios.ExampleMods
         [Trait("decision", "18")]
         [Trait("caveat", "The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task PutShatteredMold_RejectsWithShatteredCode_KeepsCarry()
         {
             var rackEntity = PlaceMoldRack();
@@ -251,6 +264,10 @@ namespace CarryOn.Scenarios.ExampleMods
         [Trait("decision", "18")]
         [Trait("caveat", "The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task PutPartiallyPouredMold_RejectsWithNonemptyCode_KeepsCarry()
         {
             var rackEntity = PlaceMoldRack();
@@ -297,6 +314,10 @@ namespace CarryOn.Scenarios.ExampleMods
         [Trait("role", "contract")]
         [Trait("decision", "18")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task TakeFromEmptySlot_RejectsSilently_HandsStayEmpty()
         {
             var rackEntity = PlaceMoldRack();

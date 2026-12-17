@@ -13,13 +13,18 @@ namespace CarryOn.Scenarios
 {
     [Trait("area", "Handler path")]
     [Trait("summary", "Reach validation on the three carry handlers: a client-named target cell beyond the configured max interaction distance is rejected in survival but allowed in creative, so a modified client cannot act at range.")]
-    public class HandlerPathReachScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class HandlerPathReachScenarios : CarryOnScenarioBase
     {
 
         [Trait("summary", "A survival pickup of a chest beyond the configured reach is rejected with block-out-of-reach, the block stays in the world, the hands slot stays empty, and a non-blank toast arrives.")]
         [Trait("pins", "The pickup reach gate, and that a refusal does not destroy the target.")]
         [Trait("role", "coverage")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPickUp_BeyondMaxInteractionDistance_KeepsBlockInWorld()
         {
             int reach = Mod.Config.CarryOptions.MaxInteractionDistance;
@@ -60,6 +65,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "Creative is exempt inside the reach predicate, so a survival row cannot pass by accident.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPickUp_BeyondReach_CreativePlayer_PicksUp()
         {
             int reach = Mod.Config.CarryOptions.MaxInteractionDistance;
@@ -90,6 +99,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The place-down reach gate, and that a refused place-down is not a dropped carry.")]
         [Trait("role", "coverage")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPlaceDown_BeyondMaxInteractionDistance_KeepsBlockInWorldAndCarry()
         {
             int reach = Mod.Config.CarryOptions.MaxInteractionDistance;
@@ -131,6 +144,10 @@ namespace CarryOn.Scenarios
         [Trait("redfirst", "true")]
         [Trait("evidence", "Failed while a far target was written because a near claimed cell passed the can-place check.")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPlaceDown_FarPosition_NearClaimedPlacedAt_Rejected()
         {
             int reach = Mod.Config.CarryOptions.MaxInteractionDistance;
@@ -175,6 +192,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The creative exemption on the place-down reach gate.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPlaceDown_BeyondReach_CreativePlayer_Places()
         {
             int reach = Mod.Config.CarryOptions.MaxInteractionDistance;
@@ -214,6 +235,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The interact reach gate is checked inside the acting branch, so a spoofed message cannot mark an arbitrary far block dirty.")]
         [Trait("role", "coverage")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerInteract_BeyondMaxInteractionDistance_LeavesTheBlockUntouched()
         {
             Assert.True(Mod.Config.Interactables.Door,
@@ -260,6 +285,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The creative exemption on the interact reach gate.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerInteract_BeyondReach_CreativePlayer_Toggles()
         {
             Assert.True(Mod.Config.Interactables.Door,

@@ -30,7 +30,8 @@ namespace CarryOn.Scenarios.ExampleMods
     /// </summary>
     [Trait("area", "Example mods")]
     [Trait("summary", "Entity-carry attach rows: pick the CarryEntityDemo cube up into an entity-carried block and pin that attaching it into a cargo-boat slot is refused with slot-entity-not-attachable.")]
-    public class EntityCarryAttachScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class EntityCarryAttachScenarios : CarryOnScenarioBase
     {
         /// <summary>The demo entity type CarryEntityDemo registers (domain 'carrieddemo').</summary>
         private const string DemoCubeCode = "carrieddemo:demo-cube";
@@ -78,6 +79,10 @@ namespace CarryOn.Scenarios.ExampleMods
         [Trait("pins", "The slot-entity-not-attachable branch: an entity-carried block never round-trips through a slot inventory.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task AttachCarriedEntity_RejectsSlotEntityNotAttachable_Toast_CarryRetained_SlotEmpty()
         {
             Entity boat = World.SpawnEntity(
@@ -118,6 +123,10 @@ namespace CarryOn.Scenarios.ExampleMods
         [Trait("pins", "The rejection is read-only: the carry can still be placed back down.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task RejectedAttach_PlaceDown_StillSpawnsEntity()
         {
             Entity boat = World.SpawnEntity(

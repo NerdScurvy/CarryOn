@@ -25,7 +25,8 @@ namespace CarryOn.Scenarios
     /// </summary>
     [Trait("area", "Smoke")]
     [Trait("summary", "Per-player locale toast rows: CarryOn toasts carry server-resolved text in the player's own language, and an untranslated key still falls back to English rather than raw key text.")]
-    public class PlayerLanguageToastScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class PlayerLanguageToastScenarios : CarryOnScenarioBase
     {
         private const string German = "de";
         private const string TranslatedCode = FailureCodes.EntityOutOfReach;
@@ -45,6 +46,10 @@ namespace CarryOn.Scenarios
         [Trait("redfirst", "true")]
         [Trait("evidence", "Failed before SendError resolved in the player's language, when the toast carried the server's own locale text.")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task SendError_GermanPlayer_ToastTextIsGerman()
         {
             string key = CarryErrorHelper.ResolveLangKey(TranslatedCode);
@@ -81,6 +86,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "Per-player resolution does not change behavior when the player's locale matches the server's.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task SendError_ServerLocalePlayer_ToastTextUnchanged()
         {
             string key = CarryErrorHelper.ResolveLangKey(TranslatedCode);
@@ -112,6 +121,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "Per-player resolution never turns an untranslated key into literal key text on screen.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task SendError_GermanPlayer_UntranslatedKeyStillFallsBackToEnglish()
         {
             string key = CarryErrorHelper.ResolveLangKey(UntranslatedCode);

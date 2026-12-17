@@ -26,7 +26,8 @@ namespace CarryOn.Scenarios.ExampleMods
     /// </summary>
     [Trait("area", "Example mods")]
     [Trait("summary", "BarrelRackDemo end-to-end rows: drive the real put/take handlers against a placed foodshelves barrel rack and assert the slot and inventory truth plus the client-visible transfer toast.")]
-    public class BarrelRackScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class BarrelRackScenarios : CarryOnScenarioBase
     {
         private const int BarrelSlot = 0;
 
@@ -104,6 +105,10 @@ namespace CarryOn.Scenarios.ExampleMods
         [Trait("pins", "The occupied rejection surfaces its mod-specific failure code as an IngameError toast and never consumes the carry.")]
         [Trait("role", "contract")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task PutOntoOccupiedRackSlot_RejectsKeepsCarry()
         {
             var rackEntity = PlaceBarrelRack();
@@ -144,6 +149,10 @@ namespace CarryOn.Scenarios.ExampleMods
         [Trait("pins", "The silent empty-slot take matches the mold-rack contract on the barrel rack.")]
         [Trait("role", "contract")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task TakeFromEmptyRackSlot_RejectsSilently_HandsStayEmpty()
         {
             var rackEntity = PlaceBarrelRack();

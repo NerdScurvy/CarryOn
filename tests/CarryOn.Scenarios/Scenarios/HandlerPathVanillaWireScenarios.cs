@@ -88,7 +88,8 @@ namespace CarryOn.Scenarios
     [Trait("area", "Handler path")]
     [Trait("summary", "Rejected place-downs (seeded ChestTrunk and CarryAttachedWallSigns=true) drive the WrittenCells claim through the engine's 100 ms vanilla dirty flush: claimed cells come back with server-truth ExchangeBlock air plus the block-entity removal marker, and only claimed cells are evicted.")]
     [AtlasDataFiles("fixtures/TrunkSignConfig", TargetPath = "ModConfig")]
-    public class HandlerPathVanillaWireScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class HandlerPathVanillaWireScenarios : CarryOnScenarioBase
     {
         private const string EntityIntersecting = "entityintersecting";
 
@@ -146,6 +147,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "One-cell claims get the full two-channel eviction: server-truth block id and the phantom block-entity removal marker.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPlaceDown_StandingCellRejection_ResyncsClaimedCellOnVanillaWire()
         {
             BlockPos pickup = World.Spawn.Offset(4, 1, 0);
@@ -204,6 +209,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "Multi-cell claims reconcile every predicted cell of the footprint on both vanilla channels.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPlaceDown_TrunkStandingCellRejection_ResyncsBothFootprintCells()
         {
             Assert.True(Mod.Config.Carryables.ChestTrunk, "Seed did not enable trunk carrying");
@@ -277,6 +286,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "A sign never placed server-side still gets its claimed cell evicted - the phantom sign and its phantom block-entity are removed from the client.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPlaceDown_ClusterStandingCellRejection_ResyncsParentAndSignCells()
         {
             Assert.True(Mod.Config.CarryOptions.CarryAttachedWallSigns,
@@ -362,6 +375,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The success path sends the placed block and its block entity; with placedAt equal to the claim there are no reconcile marks to check.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPlaceDown_Success_SendsPlacedBlockAndBlockEntityOnVanillaWire()
         {
             BlockPos pickup = World.Spawn.Offset(4, 1, 0);
@@ -405,6 +422,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The eviction is claim-driven, not unconditional: nothing was predicted, so there is no phantom block entity to evict.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPlaceDown_RejectionWithoutClaim_NoBlockEntityResync()
         {
             BlockPos pickup = World.Spawn.Offset(4, 1, 0);
@@ -480,6 +501,10 @@ namespace CarryOn.Scenarios
         [Trait("evidence", "Failed on the unfixed head: the spilled client-predicted sign cell was not evicted on either channel.")]
         [Trait("decision", "24")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task HandlerPlaceDown_ClaimSpilledChild_ResyncsTheClientPredictedSignCell()
         {
             Assert.True(Mod.Config.CarryOptions.CarryAttachedWallSigns,
