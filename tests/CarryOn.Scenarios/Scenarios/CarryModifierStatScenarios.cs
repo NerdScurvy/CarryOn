@@ -37,7 +37,15 @@ namespace CarryOn.Scenarios
     public class CarryModifierStatScenarios : CarryOnScenarioBase
     {
         private const string CrateCode = "game:crate";
+
+        // VS 1.23 split the anvil block into horn types - the iron anvil is
+        // anvil-singlehorn-iron there, plain anvil-iron before (see the csproj's
+        // VS_GE_1_23 gate). Each engine places the code it actually has.
+#if VS_GE_1_23
+        private const string AnvilCode = "game:anvil-singlehorn-iron";
+#else
         private const string AnvilCode = "game:anvil-iron";
+#endif
         private const string LabeledChestCode = "game:labeledchest-east";
         private const string ChestCode = "game:chest-east";
 
