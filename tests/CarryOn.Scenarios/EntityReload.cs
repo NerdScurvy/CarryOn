@@ -4,6 +4,7 @@ using CarryOn.API.Common.Models;
 using CarryOn.Common.Models;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Datastructures;
 using static CarryOn.Common.Models.CarryCodes;
 
 namespace CarryOn.Scenarios
@@ -46,8 +47,19 @@ namespace CarryOn.Scenarios
                 bytes = stream.ToArray();
             }
 
+            // Entity read serialization forked in VS 1.23: FromBytes(BinaryReader) is
+            // error-obsolete there in favor of a BinarySpanReader overload, while
+            // pre-1.23 engines have neither the type nor the overload - so no single
+            // call site compiles on both. Gated on VS_GE_1_23, derived from the engine
+            // install folder (see the csproj), so this helper always exercises
+            // whichever read half that engine itself uses.
+#if VS_GE_1_23
+            var reader = new BinarySpanReader(bytes);
+            entity.FromBytes(ref reader, isSync: false);
+#else
             using var reader = new BinaryReader(new MemoryStream(bytes));
             entity.FromBytes(reader, isSync: false);
+#endif
             return entity;
         }
 
