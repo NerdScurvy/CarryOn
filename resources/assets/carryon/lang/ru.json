@@ -73,7 +73,7 @@
 	"entityhelp-pickup-carriedblock": "Поднять упавший блок",
 	"pickup-not-owner": "Этот сброшенный блок принадлежит другому игроку",
 	"offline-player": "(Игрок не в сети)",
-	"dropped-block": "Сброшенный {0}",
+	"dropped-block": "Брошено {0}",
 	"dropped-by": "Сброшено игроком: {0}",
 	"dropped-ago": "Сброшено {0} назад",
 	"grace-period-left": "Право владельца: осталось {0}",

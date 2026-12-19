@@ -1,5 +1,5 @@
 {
-	"blockhelp-pickup": "Levantar",
+	"blockhelp-pickup": "Transportar",
 	"drop-notice": "Perdiste {0} de tu {1}.",
 	"drop-notice-destroyed": "Perdiste {0} de tu {1} y se destruyó.",
 	"drop-notice-destroyed-spill-contents": "Perdiste {0} de tu {1} y se destruyó, derramando el contenido.",
@@ -7,7 +7,7 @@
 	"slot-hands": "manos",
 	"slot-back": "espalda",
 	"slot-shoulder": "hombro",
-	"pickup-hotkey": "CarryOn - Levantar / Dejar",
+	"pickup-hotkey": "CarryOn - Transportar / Dejar",
 	"swap-back-hotkey": "CarryOn - Modificador para pasar a la espalda",
 	"toggle-hotkey": "CarryOn - Activar / Desactivar interacción",
 	"quickdrop-hotkey": "CarryOn - Soltar rápido",

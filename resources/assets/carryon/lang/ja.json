@@ -1,5 +1,5 @@
 {
-	"blockhelp-pickup": "持ち上げる",
+	"blockhelp-pickup": "持ち運ぶ",
 	"drop-notice": "{1}から{0}を落とした。",
 	"drop-notice-destroyed": "{1}から{0}を落として、壊れてしまった。",
 	"drop-notice-destroyed-spill-contents": "{1}から{0}を落とし、壊れてしまい、中身をぶちまけた。",
@@ -7,7 +7,7 @@
 	"slot-hands": "手",
 	"slot-back": "バックパック",
 	"slot-shoulder": "背中",
-	"pickup-hotkey": "CarryOn - 持ち上げる / 置く",
+	"pickup-hotkey": "CarryOn - 持ち運ぶ / 置く",
 	"swap-back-hotkey": "CarryOn - 背負う時の補助キー",
 	"toggle-hotkey": "CarryOn - 動作の有効化 / 無効化",
 	"quickdrop-hotkey": "CarryOn - クイックドロップ",
