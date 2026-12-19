@@ -5,6 +5,12 @@
 		<LangVersion>latest</LangVersion>
 		<Nullable>enable</Nullable>
 		<IsPackable>false</IsPackable>
+		<!-- run-versions.ps1 stages per-leg engine DLLs under TestResults\sweep-run.
+		     The SDK's default None glob reaches them, and ResolveAssemblyReference
+		     searches @(Content);@(None) before HintPath - so a 1.23 engine DLL left
+		     there wins over this project's VINTAGE_STORY HintPath when compiling
+		     against an older install. Keep the whole tree out of default items. -->
+		<DefaultItemExcludes>$(DefaultItemExcludes);TestResults\**</DefaultItemExcludes>
 	</PropertyGroup>
 
 	<!-- Engine-version gate: VS 1.23 replaced Entity.FromBytes(BinaryReader) with a
