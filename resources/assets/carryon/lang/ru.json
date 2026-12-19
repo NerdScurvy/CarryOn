@@ -7,7 +7,7 @@
 	"drop-notice-spill-contents": "Вы уронили {0} из своего {1}, и он разбился, разливая содержимое.",
 	"slot-hands": "руки",
 	"slot-back": "спина",
-	"slot-shoulder": "нести",
+	"slot-shoulder": "плечо",
 	"pickup-hotkey": "CarryOn - Поднять / Опустить",
 	"swap-back-hotkey": "CarryOn - Модификатор установки на спину",
 	"toggle-hotkey": "CarryOn - Включить/выключить взаимодействие",

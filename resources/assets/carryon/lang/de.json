@@ -44,7 +44,7 @@
 	"attach-failed": "Beim Befestigen des Blocks ist ein Fehler aufgetreten",
 	"attach-unavailable": "Gegenstand kann nicht am Ziel befestigt werden",
 	"detach-unavailable": "Gegenstand kann nicht vom Ziel gelöst werden",
-	"pick-up-failed": "Diesen Block kann nicht aufgehoben werden",
+	"pick-up-failed": "Dieser Block kann nicht aufgehoben werden",
 	"pick-up-failed-no-permission": "Sie haben keine Berechtigung, diesen Block aufzuheben",
 	"pick-up-failed-reinforced": "Dieser Block kann nicht aufgehoben werden, solange das Gebiet gesichert ist",
 	"pick-up-failed-slot-inventory-open": "Dieser Block kann nicht aufgehoben werden, solange sein Inventar von einem anderen Spieler geöffnet ist",

@@ -75,7 +75,7 @@
 	"place-down-failed-not-carrying": "놓을 물건을 아무것도 운반하고 있지 않습니다",
 	"place-down-failed-unsupported-attachment": "이곳에 운반 중인 블록을 놓을 수 없습니다, 부착된 벽 표지판을 지탱할 곳이 없습니다",
 	"double-tap-dismount-enabled": "더블 탭 분리 활성화됨",
-	"double-tap-dismount-disabled": "더블 탭 분리 비 활성화됨",
+	"double-tap-dismount-disabled": "더블 탭 분리 비활성화됨",
 	"toggle-double-tap-dismount-hotkey": "CarryOn - 더블 탭 분리 기능 토글",
 	"carried-block-unreadable": "이 떨어진 블록은 제거되거나 비활성화된 모드의 것입니다. 모드를 다시 활성화하면 다시 들어올릴 수 있습니다.",
 	"take-block-not-carryable": "블록을 손에 들 수 없습니다",
