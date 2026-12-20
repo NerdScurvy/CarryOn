@@ -17,8 +17,8 @@ namespace CarryOn.Scenarios
     /// off the vanilla wire, not on the code that carried it.
     /// <para>
     /// The two keys are chosen on purpose: <c>entity-out-of-reach</c> ships in both
-    /// <c>en</c> and <c>de</c>, so it is what proves the fix; <c>block-out-of-reach</c>
-    /// ships in <c>en</c> only, so it is what proves the fallback contract did not
+    /// <c>en</c> and <c>de</c>, so it is what proves the fix; the fallback row uses a
+    /// language CarryOn does not ship, so it proves the untranslated-key contract did not
     /// regress. A row that used an untranslated key for the first job would pass whether
     /// or not the fix exists.
     /// </para>
@@ -29,6 +29,7 @@ namespace CarryOn.Scenarios
 public class PlayerLanguageToastScenarios : CarryOnScenarioBase
     {
         private const string German = "de";
+        private const string UnsupportedLanguage = "tlh";
         private const string TranslatedCode = FailureCodes.EntityOutOfReach;
         private const string UntranslatedCode = FailureCodes.BlockOutOfReach;
 
@@ -112,12 +113,12 @@ public class PlayerLanguageToastScenarios : CarryOnScenarioBase
         }
 
         /// <summary>
-        /// A German player whose language lacks the key still reads English rather than
+        /// A player whose language CarryOn does not ship still reads English rather than
         /// the raw <c>carryon:block-out-of-reach</c> key. This is the promise the locale
         /// fix has to keep: per-player resolution must never turn an untranslated key
         /// into literal key text on screen.
         /// </summary>
-        [Trait("summary", "A German player whose locale lacks the key still reads English rather than the raw key text, after a premise that the key is untranslated.")]
+        [Trait("summary", "A player whose locale is unsupported still reads English rather than the raw key text, after a premise that the key is untranslated for that locale.")]
         [Trait("pins", "Per-player resolution never turns an untranslated key into literal key text on screen.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
@@ -125,16 +126,16 @@ public class PlayerLanguageToastScenarios : CarryOnScenarioBase
 
         [Trait("kind", "wire-tap")]
 
-        public async Task SendError_GermanPlayer_UntranslatedKeyStillFallsBackToEnglish()
+        public async Task SendError_UnsupportedLanguagePlayer_UntranslatedKeyStillFallsBackToEnglish()
         {
             string key = CarryErrorHelper.ResolveLangKey(UntranslatedCode);
             string english = Lang.Get(key);
-            Assert.True(Lang.GetL(German, key) == english,
-                $"Row premise: {key} must be the untranslated case - en is \"{english}\", "
-                + $"{German} resolves it to \"{Lang.GetL(German, key)}\"");
+            Assert.True(Lang.GetL(UnsupportedLanguage, key) == english,
+                $"Row premise: {key} must be the untranslated case for {UnsupportedLanguage} - en is \"{english}\", "
+                + $"{UnsupportedLanguage} resolves it to \"{Lang.GetL(UnsupportedLanguage, key)}\"");
 
             ITestPlayer player = await JoinPlayer("Tester");
-            UseLanguage(player, German);
+            UseLanguage(player, UnsupportedLanguage);
 
             await World.Ticks(8);
             player.Client.Clear();
