@@ -5,18 +5,7 @@ All notable changes to **Carry On** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Fixed
-
-- **A carried unstable-falling block dropped over water no longer ends up at
-  the bottom.** Storage vessels, flowerpots, planters, and loot vessels are no
-  longer placed into liquid or onto a submerged seabed target by the drop
-  search. It now lands on the nearest reachable solid support (shore, pool
-  rim, or partial block); when none is reachable, it falls back to the dropped
-  block entity near the player. Chests and hand placement are unchanged.
-
-## [2.0.0-rc.2] - 2026-10-17
+## [2.0.0-rc.2] - 2026-12-20
 
 A focused bug-fix release candidate on top of v2.0.0-rc.1. Requires Vintage Story
 1.22.0 or newer and [CarryOnLib](https://mods.vintagestory.at/carryonlib)
@@ -78,6 +67,20 @@ Back up worlds before updating.
   center — via `ignoreElements`/`selectiveElements` on the vanilla var2 shape.
   The center shows whenever carried, independent of the pot's position-derived
   variant. Render-only; no gameplay or data change.
+- **A carried unstable-falling block dropped over water no longer ends up at
+  the bottom.** Storage vessels, flowerpots, planters, and loot vessels are no
+  longer placed into liquid or onto a submerged seabed target by the drop
+  search. It now lands on the nearest reachable solid support (shore, pool
+  rim, or partial block); when none is reachable, it falls back to the dropped
+  block entity near the player. Chests and hand placement are unchanged.
+- **Vintage Story 1.23 compatibility fixes.** Updated the carried-animation
+  attachment-point naming for the 1.23 format, added a 1.23 attachment-point
+  compatibility patch, and handled nullable 1.23 API annotation changes in
+  carry/client/server code paths.
+- **Localization updates.** Filled missing localization keys across non-English
+  language files, fixed broken Japanese strings and stale comment keys, and
+  applied wording/grammar corrections across Belarusian, Czech, German,
+  Spanish, Italian, Japanese, Korean, Polish, Russian, and Ukrainian.
 
 ### Internal
 
