@@ -40,7 +40,7 @@ namespace CarryOn.Scenarios.ExampleMods
     /// churn re-runs the whole pipeline.
     /// </para>
     /// <para>
-    /// The boundary is <b>missing vs declared</b>, and the CarryEntityDemo fixture
+    /// The boundary is <b>missing vs declared</b>, and the CarryOnTestFixtures fixture
     /// pair pins both sides: <c>overlaymissingpriority-block</c>'s overlay omits
     /// <c>patchPriority</c> (the lint's target - its <c>forcePickupOnSwapBack</c>
     /// premise also pins that a missing <c>patchPriority</c> still merges at
@@ -64,10 +64,10 @@ namespace CarryOn.Scenarios.ExampleMods
         private const int WaitTimeoutTicks = 150;   // ~5 s at ~33 ms pacing
         private const int SettleTicks = 60;         // ~2 s - past the 500 ms debounce + dispatch
 
-        private const string MissingOverlayBlockCode = "carrieddemo:overlaymissingpriority-block";
+        private const string MissingOverlayBlockCode = "carrytest:overlaymissingpriority-block";
 
         /// <summary>The negative control: its overlay declares an explicit 0.</summary>
-        private const string ControlBlockCode = "carrieddemo:overlaybase-block";
+        private const string ControlBlockCode = "carrytest:overlaybase-block";
 
         private static readonly string[] DefaultAllowedShapes =
             ["block/clay/lootvessel", "block/wood/chest/normal", "block/wood/trunk/normal", "block/reed/basket-normal"];
@@ -148,7 +148,7 @@ namespace CarryOn.Scenarios.ExampleMods
             var missing = World.Api.World.GetBlock(new AssetLocation(MissingOverlayBlockCode));
             Assert.True(
                 missing != null,
-                $"Row premise: the registry must hold '{MissingOverlayBlockCode}' (CarryEntityDemo staged?)");
+                $"Row premise: the registry must hold '{MissingOverlayBlockCode}' (CarryOnTestFixtures staged?)");
             var merged = missing!.GetBehavior<BlockBehaviorCarryable>();
             Assert.True(
                 merged != null,
@@ -165,7 +165,7 @@ namespace CarryOn.Scenarios.ExampleMods
             var control = World.Api.World.GetBlock(new AssetLocation(ControlBlockCode));
             Assert.True(
                 control != null,
-                $"Row premise: the registry must hold '{ControlBlockCode}' (CarryEntityDemo staged?)");
+                $"Row premise: the registry must hold '{ControlBlockCode}' (CarryOnTestFixtures staged?)");
             Assert.True(
                 control!.GetBehavior<BlockBehaviorCarryable>() != null,
                 "Row premise: the control block's carryable must be readable through "

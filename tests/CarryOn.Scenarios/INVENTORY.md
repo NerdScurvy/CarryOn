@@ -3,39 +3,47 @@
 
 ## Totals
 
-300 tests across 70 classes: 64 Atlas-boot classes, 6 plain test classes.
-21 non-test classes (abstract bases / harness helpers) are not counted.
+363 tests across 79 classes: 71 Atlas-boot classes, 8 plain test classes.
+23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 298/298 with `summary`, 298/298 with `pins`, 298/298 with `role`.
-Classes: 70/70 with `area`, 70/70 with `summary`.
+Rows: 361/361 with `summary`, 361/361 with `pins`, 361/361 with `role`.
+Classes: 79/79 with `area`, 79/79 with `summary`.
 
 ## Class list
 
 | Class | Area | Rows | Kind | Summary | Fixture |
 |---|---|---|---|---|---|
+| AttachmentSupportDropScenarios | Drop | 4 | Atlas | Dropped carried blocks that need wall support: with the opt-in attachment carryables seeded, lone sign, torch holder and mold rack drops land standing in the open with no wall behind them, and the rows trace what the vanilla block simulation does with the placed blocks. | fixtures/AttachmentCarryConfig |
 | BackpackCompensationScenarios | Smoke | 4 | Atlas | Hidden-backpack compensation rows: BackpackTypes round-trips through the world-config tree (custom mapping, absent key, explicit empty) and BackpackSelectionMode.None resolves the no-backpack group rather than falling through the selection switch default. | - |
 | BootLatchedModeScenarios | Config reload | 4 | Atlas | Boot-latch rows: a session that boots Mode A stays Mode A for its whole life, so a file edit cannot opt a running server into live reconditioning. | fixtures/WatchdogConfig |
-| CarryModifierStatScenarios | Recondition | 13 | Atlas | Per-block walk-speed and hunger-rate stat rows: pickup writes the modifier a carryable patch declares onto the slot-scoped entity stat, slot flags gate each write, config overrides beat the patch, swap and drop retarget or clear entries, and saturation gates the hunger write. | fixtures/CrateOnBackConfig |
+| CarryModifierStatScenarios | Recondition | 18 | Atlas | Per-block walk-speed and hunger-rate stat rows: pickup writes the modifier a carryable patch declares onto the slot-scoped entity stat, slot flags gate each write, config overrides beat the patch, swap and drop retarget or clear entries, and saturation gates the hunger write. | fixtures/CrateOnBackConfig |
+| CarryOnConfigModelScenarios | Config | 8 | Plain | CarryOnConfig model behavior: slot-default backfilling, behavior-surface signature contract, backpack mapping/cache semantics, and backpack transform-group validation warnings. | - |
+| CarryOnConfigTreeSerializerScenarios | Config | 4 | Plain | CarryOnConfig tree serializer round-trips: nested modifier overrides/multipliers, carryable report settings, section defaults, and backpack type semantics. | - |
+| CarryStatOrphanScenarios | Recondition | 12 | Atlas | Reload-seam and discriminator rows for the carry walk-speed and hunger-rate stat entries: what survives the engine save/load boundary, and the documented live penalty values that separate a real carry from an orphan. | fixtures/CrateOnBackConfig |
 | CarryabilitySyncPayloadScenarios | Sync/Network | 2 | Atlas | Carryability sync transport rows: a poisoned PropertiesJson snapshot reaches the client over the mod channel and a well-formed multi-entry snapshot crosses it intact, transport only because the client-side handler cannot run on a headless server. | - |
 | CarryablesOnBackBootOffScenarios | Recondition | 1 | Atlas | Mode B boot-off rows for the CarryablesOnBack toggle: the fixture boots with CarryablesOnBack.Barrel=false so the boot pass strips the barrel's Back slot, and a later flip to true must restore it. | fixtures/OnBackBarrelOffConfig |
 | CarryablesOnBackScenarios | Recondition | 5 | Atlas | Mode B recondition rows for the CarryablesOnBack toggle: disabling strips the Back slot live, and re-enabling must restore it. | fixtures/OnBackBarrelOnConfig |
 | ClaimEdgeStraddleScenarios | Claims/Permissions | 4 | Atlas | Seeded with trunk carrying enabled, a two-cell trunk straddles a player-owned claim edge in both orientations, and the rows assert the whole-footprint permission gate is deliberately stricter than vanilla, keeping the vanilla comparator as documentation of the divergence. | fixtures/TrunkConfig |
 | ClaimFootprintSignScenarios | Claims/Permissions | 7 | Atlas | Seeded with trunk and wall-sign carrying enabled on a combined fixture, regression rows for the claim-overlap fix assert whole-footprint permission over trunk dummy cells and attached signs at rotated offsets, with sign capture filtered per cell and no grandfathering of later claims. | fixtures/TrunkSignConfig |
 | ClaimPermissionScenarios | Claims/Permissions | 5 | Atlas | An in-scenario player-owned claim guards spawn with survival forced, and the rows assert carry pickup and place-down on claimed land track the vanilla claim answers: denied for strangers, allowed for the owner and explicitly granted members. | - |
-| ConfigMigrationScenarios | Config seeding | 10 | Atlas | Config migration chain rows: each legacy or partial JSON document is deserialized through the production model and upgraded, and the row asserts the resulting section shape and current ConfigVersion. | - |
+| ConfigLoadMissingConfigScenarios | Config load | 1 | Atlas | Server config bootstrap rows: missing, malformed, and null config files recover to a valid current-version CarryOnConfig at load time. | fixtures/LoadMissingConfig |
+| ConfigLoadMalformedConfigScenarios | Config load | 1 | Atlas | A malformed config file at boot falls back to a valid current-version CarryOnConfig without crashing server startup. | fixtures/LoadMalformedConfig |
+| ConfigLoadNullConfigScenarios | Config load | 1 | Atlas | A null-deserializing config file at boot is treated as missing and recovers to a valid current-version CarryOnConfig. | fixtures/LoadNullConfig |
+| ConfigLoadUpgradeScenarios | Config load | 1 | Atlas | Server config bootstrap upgrades legacy config content, applies slot defaults, and persists the upgraded current-version config. | fixtures/LoadUpgradeConfig |
+| ConfigMigrationScenarios | Config seeding | 16 | Atlas | Config migration chain rows: each legacy or partial JSON document is deserialized through the production model and upgraded, and the row asserts the resulting section shape and current ConfigVersion. | - |
 | ConfigModeFlagScenarios | Recondition | 2 | Atlas | Mode A/B model-surface rows with no fixture: the ReconditionOnConfigChange flag defaults false and round-trips through the world-config tree, and the behavior-surface signature ignores non-behavior scalars while reacting to carryability flips. | - |
 | ConfigSeedingScenarios | Config seeding | 2 | Atlas | Seeds ModConfig before boot so a config-disabled carryable is rejected end to end while an enabled one still works, proving the seed reaches the loaded model and world config tree. | fixtures/ModConfig |
 | ConfigWatchdogDisabledScenarios | Config reload | 2 | Atlas | Watcher-disabled config rows: with the file watcher boot-disabled a config edit does not hot-reload, and /carryon-reload is the only path into the reload, so a Mode A session's command reload stays Mode A. | fixtures/WatchdogDisabledConfig |
-| ConfigWatchdogScenarios | Config reload | 25 | Atlas | Config auto-reload watchdog rows: a valid edit applies live without reconditioning (Mode A), and invalid, degraded or partial writes are rejected without clobbering the config or the user's file. | fixtures/WatchdogConfig |
+| ConfigWatchdogScenarios | Config reload | 28 | Atlas | Config auto-reload watchdog rows: a valid edit applies live without reconditioning (Mode A), and invalid, degraded or partial writes are rejected without clobbering the config or the user's file. | fixtures/WatchdogConfig |
 | ConvergenceAutomapScenarios | Recondition | 2 | Atlas | Automapper convergence rows: turning AutoMapSimilar off, or ignoring the donor domain, must clear a boot-era clone so an off edit converges to the fresh-boot surface rather than leaving automap residue. | fixtures/ConvergenceConfig |
 | ConvergenceChurnScenarios | Recondition | 1 | Atlas | Churn row: a block carried across a behavior-relevant recondition must resolve its carryable through the block's current behavior instance, never an unmounted pre-churn one. | fixtures/ConvergenceConfig |
 | ConvergenceContractScenarios | Recondition | 1 | Atlas | The convergence contract composed: N successive mixed config edits must leave the same carried-behavior surface a fresh boot with the final config would produce. | fixtures/ConvergenceConfig |
 | ConvergencePostBootScenarios | Recondition | 1 | Atlas | Post-boot conditional append row: a conditional carryable appended onto an already-captured code is stripped when its condition flips off and must be restored when the condition flips back on. | fixtures/ConvergenceConfig |
 | ConvergenceRestoreScenarios | Recondition | 1 | Atlas | Blank-JSON base restore row: a carryable appended without Initialize is stripped by a matched base prefix and must be restored when the prefix is cleared, because the baseline captured it as an instance reference. | fixtures/ConvergenceConfig |
 | ConvergenceStructureScenarios | Recondition | 2 | Plain | Structural coverage rows for the two automap clone kinds: both behavior classes carry the CreatedByConditioning marker the restore pass un-creates clones by, pinned as a class property without booting a world. | - |
-| DamageDropScenarios | Drop | 5 | Atlas | Damage-drop rows: joined players take a synthetic Entity.ReceiveDamage hit, and the row asserts the dropondamage behavior attaches and drops the hands or back carry at its configured thresholds. | - |
+| DamageDropScenarios | Drop | 8 | Atlas | Damage-drop rows: joined players take a synthetic Entity.ReceiveDamage hit and the row asserts the dropondamage behavior drops the hands or back carry at its configured thresholds; the stat-clearing rows then assert the walk-speed entry is removed with the carry. | - |
 | DisabledCloneParityScenarios | Recondition | 1 | Atlas | Disabled-strip parity row: with a per-view automap clone and a shared patch-loaded twin both proven present while the condition is on, flipping the donor toggle off must clear both instance classes from both behavior arrays. | fixtures/DisabledCloneParityConfig |
 | DropFlowsScenarios | Drop | 6 | Atlas | Drop flows over the public manager seam: open-field placement, the entity-or-item fallback, one event per carried block for multi-slot drops, rotation-aware cluster placement for a chest plus attached wall sign, and the death-drop chain. | - |
 | DropNoticeLocalizationScenarios | Drop | 4 | Atlas | Drop-notice localization rows: a joined player picks up and drops a chest, and the row asserts the chat notice the dropping player receives resolves in their language, stays single-recipient, and never emits a raw slot key. | - |
@@ -79,6 +87,7 @@ Classes: 70/70 with `area`, 70/70 with `summary`.
 | TraderLandScenarios | Claims/Permissions | 3 | Atlas | An ownerless claim with the exact trader-worldgen recipe guards spawn, and the rows assert carry pickup and place-down on trader land match vanilla, with trunk straddles denied under the deliberately stricter whole-footprint gate. | fixtures/TrunkConfig |
 | TransformResolverRegistryScenarios | Recondition | 8 | Atlas | Public resolver-registry rows: root, attachment and entity transform group resolvers round-trip through register, lookup and unregister, a duplicate code is rejected without replacing the first registration, and the entity override chain consults resolvers in registration order with the first claim winning. | - |
 | TwoPlayerScenarios | Sync/Network | 3 | Atlas | Two-player scenarios with a second simulated client: carry state is server-authoritative and per-entity, world mutations and events are shared, and the carrying-player versus fresh-player pickup asymmetry holds through identical public calls. | - |
+| UnstableFallingDropScenarios | Drop | 14 | Atlas | Dropped unstable-falling blocks and water: vessels and flowerpots dropped over flat, wedge-floored and open water are never placed into liquid or onto a submerged seabed, but land on reachable solid support or fall back to an entity near the player, while slab, bedding and attachment placements stay as vanilla accepts them. | - |
 | VehicleAttachScenarios | Pickup/Place-down | 8 | Atlas | Attach and detach rows over the real server message handlers and the guarded vanilla TryRemoveAttachment on a sailed cargo boat: the marked-stack attach round trip, the anti-yank block, the failure-code distinction, the unresolvable-stack gate with its creative recovery, and the attach reach gate. | - |
 | BehaviorGuardWiringTests | Client/Interaction | 3 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll IL and asserts a null guard branches between an as-cast and its first use in a ground-storage validator, with no server boot and no client tick executed. | - |
 | CarryabilitySyncWiringTests | Sync/Network | 4 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll metadata and IL and asserts a specific call or exception region is present in the carryability-sync and config-reload paths, with no server boot. | - |
@@ -87,6 +96,26 @@ Classes: 70/70 with `area`, 70/70 with `summary`.
 | RendererLifecycleWiringTests | Client/Renderer | 2 | Plain | Plain xUnit wiring pins: each row reads the staged CarryOn.dll metadata and walks the call graph to assert a renderer teardown or runtime-toggle invalidation is wired, with no server boot and no client render path executed. | - |
 
 ## Rows
+
+### AttachmentSupportDropScenarios - Drop, Atlas, 4 row(s)
+
+Fixture: fixtures/AttachmentCarryConfig
+
+- ``LoneSignPickupIntoHands_WithAttachmentCarryEnabled`` — [premise]
+  With the fixture enabling sign, torch holder and mold rack carrying, a lone wall sign picks up into the hands carry and consumes its fixture cell.
+  pins: The opt-in attachment carryables are live under the seeded config, and the lone-sign acquire path works end to end.
+- ``LoneSignDrop_PlacesStandingWithNoWall_ThenStays`` — [coverage]
+  A dropped lone wall sign lands standing on the drop-spot cell with no wall behind it, and stays there through the settle window.
+  pins: The drop placement ignores the block's own attachment requirement - the sign is placed floating in the open, and vanilla leaves it there (no auto-break), so the failure mode is wrong-placement, not loss.
+  caveat: Pins current behavior; whether an attachment-aware gate should refuse such placements is a Phase-2 design decision this row feeds.
+- ``TorchHolderDrop_PlacesStandingWithNoWall_ThenStays`` — [coverage]
+  A dropped torch holder lands standing on the drop-spot cell with no wall behind it, and stays there through the settle window.
+  pins: The drop placement ignores the holder's wall requirement, and vanilla leaves the placed holder floating - the torch-family aftermath answer to the attachment question.
+  caveat: Pins current behavior under the opt-in fixture; the aftermath half is the observed vanilla answer, not a maintainer preference.
+- ``MoldRackDrop_PlacesStandingWithNoWall_ThenStays`` — [coverage]
+  A dropped mold rack lands standing on the drop-spot cell with no wall behind it, and stays there through the settle window.
+  pins: The drop placement ignores the rack's wall requirement, and vanilla leaves the placed rack floating - the rack aftermath answer to the attachment question.
+  caveat: Pins current behavior under the opt-in fixture; the aftermath half is the observed vanilla answer, not a maintainer preference.
 
 ### BackpackCompensationScenarios - Smoke, Atlas, 4 row(s)
 
@@ -125,7 +154,7 @@ Fixture: fixtures/WatchdogConfig
   A flag-on payload lands and flips the live config's ReconditionOnConfigChange value while the session stays Mode A.
   pins: The write really applied, so the no-recondition rows cannot pass for a payload that never landed.
 
-### CarryModifierStatScenarios - Recondition, Atlas, 13 row(s)
+### CarryModifierStatScenarios - Recondition, Atlas, 18 row(s)
 
 Fixture: fixtures/CrateOnBackConfig
 
@@ -168,6 +197,108 @@ Fixture: fixtures/CrateOnBackConfig
 - ``HungerRate_SaturationThreshold_GatesApplication`` — [coverage]
   With the saturation gate open the patched hunger modifier applies, and once MinSaturationThreshold is raised above the player's saturation the same pickup writes nothing.
   pins: The minimum-saturation threshold gates whether the hunger modifier is applied.
+- ``Symmetry_HandsPickupDrop_LeavesNoResidue`` — [coverage]
+  Picking a chest into hands writes the slot-default walk entry (-0.25), and dropping it clears every carryon entry so the blended walkspeed returns to 1.
+  pins: The hands pickup/drop round-trip leaves no carryon walk or hunger entry behind.
+- ``Symmetry_BackPickupDrop_LeavesNoResidue`` — [coverage]
+  Picking a chest onto the back writes the back walk entry (-0.15), and dropping it clears every carryon entry so the blended walkspeed returns to 1.
+  pins: The back pickup/drop round-trip leaves no carryon entry behind.
+- ``Symmetry_PlaceDown_LeavesNoResidue`` — [coverage]
+  Placing the carried chest down restores it in the world and clears the walk entry the pickup wrote, leaving the blended walkspeed at 1.
+  pins: The place-down path clears the stat entries like the quick-drop path does.
+- ``Symmetry_BothSlots_Dropped_ClearsAllResidue`` — [coverage]
+  With both slots carrying, dropping the hands entry clears only the hands stat, and dropping the back entry then returns the blended walkspeed to 1.
+  pins: Each slot's removal is slot-scoped and both together leave no residue.
+- ``Symmetry_SwapHandsToBack_LeavesNoResidue`` — [coverage]
+  Swapping a hands carry to the back removes the hands entry and re-resolves the back entry to -0.15; dropping it returns the blended walkspeed to 1.
+  pins: A swap leaves no residue in the source slot and re-targets the destination entry.
+
+### CarryOnConfigModelScenarios - Config, Plain, 8 row(s)
+
+Fixture: -
+
+- ``EnsureSlotDefaults_FillsMissingSlots_WithoutOverwritingProvidedValues`` *(Fact - 1 row(s))* — [regression]
+  EnsureSlotDefaults backfills missing slot defaults for walk speed and hunger rate without overwriting provided values.
+  pins: Explicit slot overrides survive default backfilling.
+- ``EnsureSlotDefaults_IsSafe_WhenModifierSectionsAreMissing`` *(Fact - 1 row(s))* — [regression]
+  EnsureSlotDefaults is a no-op when modifier override sections are missing.
+  pins: Slot-default backfilling must not require populated modifier sections.
+- ``ComputeBehaviorSurfaceSignature_ChangesForBehaviorSurfaceEdits`` *(Fact - 1 row(s))* — [regression]
+  ComputeBehaviorSurfaceSignature changes for edits to carryables, interactables, filters, and behavior-surface carry options.
+  pins: Behavior-relevant config edits invalidate the behavior-surface signature.
+- ``ComputeBehaviorSurfaceSignature_IgnoresNonBehaviorEdits`` *(Fact - 1 row(s))* — [regression]
+  ComputeBehaviorSurfaceSignature ignores non-behavior edits such as speeds, debug flags, backpack mappings, and config version.
+  pins: Non-behavior config edits do not invalidate the behavior-surface signature.
+- ``BackpackMapping_FlattensTypes_RebuildsAfterInvalidation_AndFirstMappingWins`` *(Fact - 1 row(s))* — [regression]
+  BackpackMapping flattens BackpackTypes, rebuilds after cache invalidation, and preserves first-mapping-wins for duplicate codes.
+  pins: Backpack mapping cache reflects current BackpackTypes and duplicate-code precedence.
+- ``BackpackMapping_AllowsExplicitEmptyMapping`` *(Fact - 1 row(s))* — [regression]
+  An explicitly empty BackpackTypes map yields an empty BackpackMapping.
+  pins: Explicitly empty backpack configuration is preserved instead of falling back to defaults.
+- ``ValidateBackpackTransformGroups_WarnsOnlyForUnknownTypes`` *(Fact - 1 row(s))* — [regression]
+  ValidateBackpackTransformGroups warns only for unknown non-empty BackpackTypes keys.
+  pins: Known and blank backpack type entries do not produce transform-group warnings.
+- ``ValidateBackpackTransformGroups_NoWarning_ForKnownEmptyOrNullInputs`` *(Fact - 1 row(s))* — [regression]
+  ValidateBackpackTransformGroups emits no warnings for known types, empty maps, or null logger/config cases.
+  pins: Backpack transform-group validation is tolerant of known, empty, and null-safe inputs.
+
+### CarryOnConfigTreeSerializerScenarios - Config, Plain, 4 row(s)
+
+Fixture: -
+
+- ``CarryModifiers_RoundTrip_NestedOverridesMultipliers_AndApplySlotDefaults`` *(Fact - 1 row(s))* — [regression]
+  CarryWalkSpeed and CarryHungerRate nested overrides and multipliers round-trip through the config tree with slot-default backfilling on read.
+  pins: Tree serialization preserves nested modifier overrides/multipliers, skips whitespace-key entries, and applies slot defaults when reading.
+- ``CarryableReport_RoundTripsValues_AndInvalidEnumsOrMissingFieldsKeepDefaults`` *(Fact - 1 row(s))* — [regression]
+  CarryableReport settings round-trip through the config tree and invalid or missing report fields fall back to defaults.
+  pins: Tree serialization preserves carryable report settings and tolerates invalid enum strings, missing fields, and absent report nodes.
+- ``RootSections_RoundTrip_AndAbsentSectionsKeepDefaults`` *(Fact - 1 row(s))* — [regression]
+  Representative root config sections round-trip through the config tree and absent sections keep defaults.
+  pins: Tree serialization round-trips key root sections and does not require every section to be present when reading.
+- ``BackpackTypes_KeyAbsentKeepsDefault_PresentEmptyIsPreserved`` *(Fact - 1 row(s))* — [regression]
+  BackpackTypes absence keeps defaults but a present empty section round-trips as explicitly empty.
+  pins: Tree serialization distinguishes absent BackpackTypes from an explicit empty BackpackTypes section.
+
+### CarryStatOrphanScenarios - Recondition, Atlas, 12 row(s)
+
+Fixture: fixtures/CrateOnBackConfig
+
+- ``Reload_LiveCarry_WalkEntryDropped_CarryTreeSurvives`` — [coverage]
+  A live back carry's non-persistent walk entry is dropped by the entity save path while the carried tree survives the round-trip.
+  pins: The non-persistent walk entry does not land in the saved player entity; only the carried tree survives.
+- ``Reload_OrphanWalkEntry_DoesNotSurviveSaveLoad`` — [coverage]
+  A funnel-bypassed walk entry is a live in-session orphan but is dropped by the save path, so it does not survive a save/load.
+  pins: The walk-speed orphan is transient across save/load; the save path strips the non-persistent entry.
+- ``Reload_OrphanHungerEntry_SurvivesSaveLoad`` — [coverage]
+  A funnel-bypassed hunger-rate entry (persistent:true) survives the save/load, unlike the non-persistent walk entry.
+  pins: The persistent hunger-rate entry survives save/load while its carried tree is gone - the real cross-session orphan shape.
+- ``Discriminator_LiveBackCarry_BlendsToDocumentedPenalty`` — [control]
+  A chest carried on the back blends the walk speed to 0.85 (-0.15) - the documented live penalty while legitimately carrying.
+  pins: A live carry's penalty is the documented default value, not an orphan.
+- ``Discriminator_BothSlotsPlusArmour_ReachesReachableFloor`` — [control]
+  Both carry slots plus a simulated worn-armour -0.05 blend the walk speed to 0.55 while legitimately carrying - the reachable floor, no orphan required.
+  pins: 0.55 is reachable from legitimate carries plus a foreign wearable modifier, so the value alone does not indicate an orphan.
+- ``Discriminator_SprintAllowed_PenaltyStillApplies`` — [control]
+  With CarryWalkSpeed.BackAllowSprint true, a back carry still writes its -0.15 walk entry and blends to 0.85 - allowing sprint no longer suppresses the penalty.
+  pins: Sprint permission and the walk penalty are decoupled in 2.0; allowing sprint does not zero the penalty.
+- ``Orphan_InterruptedRemove_WalkClearedByLiveReconcile`` — [orphan]
+  Interrupted remove leaves a live walk orphan; live reconcile must clear it.
+  pins: Live orphan phantom penalty cleared by reconcile (red-first).
+- ``Orphan_PureWalkStatNoTree_ClearedByLiveReconcile`` — [orphan]
+  Pure walk orphan with no carry tree must be cleared by live reconcile.
+  pins: Live reconcile removes stat when no carry tree exists.
+- ``Orphan_HungerPersistsAcrossLoad_ClearedByReconcile`` — [orphan]
+  Hunger orphan (persistent) must be cleared by reconcile after load boundary.
+  pins: Cross-session hunger orphan cleared by reconcile.
+- ``Orphan_MissingPenalty_ReAppliedByReconcileAfterLoad`` — [orphan]
+  Missing walk penalty (tree present, stat absent) must be re-applied by reconcile after load.
+  pins: Reconcile re-applies stat from readable carry tree.
+- ``Control_LiveCarry_SurvivesReconcile`` — [control]
+  Live carry survives reconcile (no over-clear).
+  pins: Reconcile does not clear a legitimate live carry.
+- ``Orphan_WholesaleTreeClear_Reconciled`` — [orphan]
+  Wholesale tree clear creates live walk orphan and cross-session hunger orphan; both cleared by reconcile.
+  pins: Non-funnel tree clear reconciled across both walk and hunger.
 
 ### CarryabilitySyncPayloadScenarios - Sync/Network, Atlas, 2 row(s)
 
@@ -281,7 +412,39 @@ Fixture: -
   A stranger explicitly granted BuildOrBreak through the claim's permitted-player list picks up and places down inside the claim, with the vanilla comparator agreeing.
   pins: The permission lever is claim data (grants), not just ownership.
 
-### ConfigMigrationScenarios - Config seeding, Atlas, 10 row(s)
+### ConfigLoadMissingConfigScenarios - Config load, Atlas, 1 row(s)
+
+Fixture: fixtures/LoadMissingConfig
+
+- ``MissingConfig_BootsToCurrentDefaults_AndPersists`` — [regression]
+  A missing config file boots to current-version defaults and is written back to disk.
+  pins: First-run/missing-file bootstrap yields a valid persisted CarryOnConfig at the current version.
+
+### ConfigLoadMalformedConfigScenarios - Config load, Atlas, 1 row(s)
+
+Fixture: fixtures/LoadMalformedConfig
+
+- ``MalformedConfig_BootsToCurrentDefaults`` — [regression]
+  Malformed config JSON recovers to current-version defaults at boot.
+  pins: Unreadable/malformed config input does not prevent server bootstrap from producing a valid CarryOnConfig.
+
+### ConfigLoadNullConfigScenarios - Config load, Atlas, 1 row(s)
+
+Fixture: fixtures/LoadNullConfig
+
+- ``NullConfig_BootsToCurrentDefaults_AndPersists`` — [regression]
+  A null config payload boots to current-version defaults and is written back to disk.
+  pins: Null deserialization recovery yields a valid persisted CarryOnConfig at the current version.
+
+### ConfigLoadUpgradeScenarios - Config load, Atlas, 1 row(s)
+
+Fixture: fixtures/LoadUpgradeConfig
+
+- ``LegacyConfig_UpgradesEnsuresDefaults_AndPersists`` — [regression]
+  A legacy v3 config upgrades to the current version at boot, applies slot defaults, and persists the upgraded file.
+  pins: Server bootstrap applies UpgradeVersion and EnsureSlotDefaults and writes back the upgraded config.
+
+### ConfigMigrationScenarios - Config seeding, Atlas, 16 row(s)
 
 Fixture: -
 
@@ -315,6 +478,24 @@ Fixture: -
 - ``M121_CarryHungerRate_DeserializesWithFlagsAndOverrides`` — [regression]
   The CarryHungerRate section deserializes with both slot flags, the saturation gate, and a per-block override list whose slot pair and slot defaults are intact.
   pins: The CarryHungerRate flags, saturation gate, and override list round-trip through the model.
+- ``M131_V3_SpeedPenaltyAndSprintFlags_Migrate`` — [regression]
+  v3 IgnoreCarrySpeedPenalty and AllowSprintWhileCarrying map to CarryWalkSpeed enabled and sprint flags.
+  pins: The v3 speed-penalty and sprint booleans migrate with their slot-specific semantics.
+- ``M132_V3_WalkSpeedOverrides_TokenFormsAndPartialDefaults`` — [regression]
+  v3 WalkSpeedOverrides accepts scalar and partial object slot forms and preserves partial SlotDefaults.
+  pins: The v3 override token forms and partial slot defaults migrate without data loss.
+- ``M141_V2_BackSlotMoves_GuardedAndChained`` — [regression]
+  v2 CarryOptions back-slot keys move to CarryablesOnBack, and the v2 migration guard prevents reapplying them.
+  pins: The v2 back-slot move is guarded by ConfigVersion and chained upgrades preserve unrelated v2 values.
+- ``M151_V5ToV6_PreventSwapMergeCases`` — [regression]
+  v5->v6 merges missing PreventSwapFromBackOnTarget defaults, preserves custom targets, and avoids case-insensitive duplicates.
+  pins: The v5->v6 prevent-swap merge handles null, empty, partial, custom-only, and mixed-case default entries.
+- ``M161_V1LegacyFlatConfig_BroaderKeyCoverage`` — [regression]
+  Flat legacy configs map additional carryable, interactable, option, and filter keys onto structured sections.
+  pins: The v1 flat legacy table migrates representative keys from multiple structured sections.
+- ``M171_Upgrade_Invariants_IdempotentAndFutureVersionPassthrough`` — [regression]
+  Upgrade is idempotent at the current version and leaves above-current configs unchanged.
+  pins: Already-current configs remain stable and future-version configs are not normalized or mutated by UpgradeVersion.
 
 ### ConfigModeFlagScenarios - Recondition, Atlas, 2 row(s)
 
@@ -350,7 +531,7 @@ Fixture: fixtures/WatchdogDisabledConfig
   pins: The reload gate reads the boot-latched mode, so a file's flag-on cannot re-arm a running Mode A server.
   evidence: Failed while the gate read the reloaded flag, so the applied true opened the gate and the Chest edit reconditioned and broadcast.
 
-### ConfigWatchdogScenarios - Config reload, Atlas, 25 row(s)
+### ConfigWatchdogScenarios - Config reload, Atlas, 28 row(s)
 
 Fixture: fixtures/WatchdogConfig
 
@@ -444,6 +625,15 @@ Fixture: fixtures/WatchdogConfig
 - ``WatcherReload_PendingRestartWarning_StillReportsApplied`` — [regression]
   A Mode A watcher reload that triggers the pending-restart warning still reports applied: true and fires OnConfigReloadedFromFile.
   pins: A failure in the warning path cannot misreport a reload that did apply or skip the reloaded callback.
+- ``SkeletonWarning_EmptyObjectAndAllEmptySections_Rejected`` — [regression]
+  A parseable empty object and all-empty section shells are rejected as skeleton config writes.
+  pins: Skeleton rejection covers empty JSON objects and configs whose sections are all empty shells.
+- ``DifferentialWarning_SkipsDefaultSections_AndConfigVersion`` — [regression]
+  Dropped-section warnings omit sections already at defaults and never name ConfigVersion.
+  pins: The differential warning reports only genuinely customized sections that the reload would reset.
+- ``WatcherReload_ModeACombinedBehaviorChanges_WarnsAccurately`` — [regression]
+  A combined Mode A behavior-surface edit names the changed section and CarryOptions key and includes the immediately-live-effects note.
+  pins: Pending-restart attribution remains accurate for multi-key and mixed section/key behavior-surface changes.
 
 ### ConvergenceAutomapScenarios - Recondition, Atlas, 2 row(s)
 
@@ -505,7 +695,7 @@ Fixture: -
   pins: Automapped interact clones go through the same un-create path as carryable clones.
   evidence: Failed before the restore pass added the marker field to the interact behavior class.
 
-### DamageDropScenarios - Drop, Atlas, 5 row(s)
+### DamageDropScenarios - Drop, Atlas, 8 row(s)
 
 Fixture: -
 
@@ -524,6 +714,15 @@ Fixture: -
 - ``HandsFlagDisabled_HandsCarrySurvivesHit`` — [regression]
   With DropCarriedOnDamage.HandsEnabled set false, the same 5-point hit leaves the hands carry in place.
   pins: The hands drop is gated by the config flag.
+- ``AboveHandsThreshold_DropsHandsAndClearsWalkStat`` — [coverage]
+  A 1.5-point blunt hit, above the 1.0 hands threshold, drops the hands carry and clears the walk-speed stat entry the pickup wrote.
+  pins: The damage drop clears the stat entry, not just the carry slot.
+- ``BelowThresholdHit_LeavesBothCarriesAndStatsIntact`` — [coverage]
+  A 0.125-point hunger hit, below both thresholds, leaves both carries occupied and both walk-speed entries intact at the documented values.
+  pins: A below-threshold hit leaves the carry/stat pair consistent.
+- ``LethalHit_DropsBothAndClearsBothStats`` — [coverage]
+  A lethal hit kills the player and clears both carry slots, so both walk-speed entries are gone and the blended walk speed returns to 1.
+  pins: Death clears both stat entries along with both carry slots.
 
 ### DisabledCloneParityScenarios - Recondition, Atlas, 1 row(s)
 
@@ -1330,6 +1529,63 @@ Fixture: -
   Both players hold the grant at one cell, and after one player empties it the other player's pickup at the same position rejects as not-carryable.
   pins: World mutations are shared server state, so a cleared cell rejects for everyone alike.
 
+### UnstableFallingDropScenarios - Drop, Atlas, 14 row(s)
+
+Fixture: -
+
+- ``VesselFlowerpotPlanterCarryUnstableFalling_ChestDoesNot`` — [premise]
+  The fired storage vessel, flowerpot, planter and default-carryable loot vessel fixtures all carry the vanilla unstable-falling block behavior, and the chest fixture does not.
+  pins: The fixture blocks differ in exactly the behavior a placement-stability gate would gate on, and the default-carryable unstable family includes the loot vessel.
+- ``VesselPickupIntoHands_DefaultConfig`` — [premise]
+  With vessel carrying at its default-on setting, a fired storage vessel fixture picks up into the hands carry and consumes the fixture cell.
+  pins: The vessel acquire helper works end-to-end under the shipped default config.
+- ``VesselDropOverWater_NotPlacedInLiquid_DoesNotSink`` — [coverage]
+  A vessel drop over a still-water pool lands on reachable solid support outside the water (the pool rim), is never placed into the liquid, and does not sink.
+  pins: Liquid targets are refused for unstable-falling blocks, so the search falls through to solid support and never places a vessel into water (the pre-gate sink is prevented).
+  caveat: Red-first against the pre-gate head: pre-fix the vessel placed into the top water layer and sank to the pool floor. Chest over-water rows must stay green.
+- ``FlowerpotDropOverWater_NotPlacedInLiquid_DoesNotSink`` — [coverage]
+  A flowerpot drop over a still-water pool lands on reachable solid support outside the water (the pool rim), is never placed into the liquid, and does not sink.
+  pins: The liquid-target refusal holds for the whole unstable-falling family, not just vessels.
+  caveat: Red-first against the pre-gate head: pre-fix the pot placed into the top water layer and sank to the pool floor.
+- ``DamageDropOverWater_NotPlacedInLiquid_DoesNotSink`` — [coverage]
+  A 5-point hit above the hands threshold, taken while standing over a still-water pool, drops the carried vessel onto reachable solid support outside the water, never into the liquid.
+  pins: The damage drop runs the same liquid-refusing search as a quick-drop: the alive-player exposure ends on dry support, not with a sinking placement.
+  caveat: Red-first against the pre-gate head: pre-fix the damage drop placed the vessel into the top water layer.
+- ``VesselDropSubmergedOnWedge_NotPlacedInLiquid`` — [coverage]
+  A submerged vessel drop over a wedge-floored pool lands on reachable solid support outside the water (the rim), not on the submerged step floor, and does not sink.
+  pins: The liquid-target refusal covers the wedge's water cells for unstable-falling blocks (pre-fix it placed onto a submerged step-floor cell and stayed).
+  caveat: Red-first against the pre-gate head: pre-fix the vessel placed onto the deepest in-range step-floor cell and stayed (a stable vanilla landing under water). The gate routes the drop to dry support on the rim instead.
+- ``VesselDropOverOpenWater_LandsEntityNearPlayer_NotIntoLiquid`` — [coverage]
+  A vessel drop over open water with no reachable solid support falls back to one carried-block entity near the player, floating at the water surface; no vessel is placed into the water and no items spill.
+  pins: When the liquid gate refuses every candidate, the default drop mode reaches the existing entity fallback near the player instead of losing the vessel in the water.
+  caveat: Red-first against the pre-gate head: pre-fix the vessel placed into the top water layer and sank. Needs both the liquid-target gate and the submerged-target check: open water with no shore is the fallback contract, not the shore path.
+- ``VesselDropOverSeagrassBed_NotPlacedOnSeabed_LandsOnRim`` — [coverage]
+  A vessel drop over a seagrass-covered pool floor is not placed on the submerged seabed; it lands on the reachable rim, and the seagrass and water cells stay intact.
+  pins: The gate covers submerged non-liquid targets (seagrass), not only the top water cell: an unstable block never ends up at the bottom of the water column.
+  caveat: Red-first against the liquid-target-only head: the seagrass cell is replaceable with solid support below, so the vessel was placed on the seabed. The submerged-target check is what routes it to the rim.
+- ``WorldAllowsFallingBlocks_Premise`` — [premise]
+  The Atlas default world does not disable falling blocks, so the unstable-falling aftermath rows exercise the live simulation.
+  pins: The aftermath rows run with the falling-block simulation enabled, not silently against a disabled gate.
+- ``VesselDropOnSlab_PlacesOnSlab_AndStays`` — [coverage]
+  A vessel drop hovering over a slab on flat ground places the vessel onto the slab-top cell, and the vanilla block simulation leaves it there.
+  pins: A full-footprint partial-height slab counts as support to the placement search AND to the vanilla unstable-falling behavior - a vessel resting on one is stable.
+  caveat: Pins current behavior: partial-height slab support is accepted by both the placement search and vanilla; the liquid-target gate deliberately leaves slab placement untouched, and the stability half is the vanilla answer it must preserve.
+- ``VesselDropOnSlabAtLedge_PlacesOnSlab_AndStays`` — [coverage]
+  A vessel dropped onto a slab at the deep water's edge lands on the slab-top cell and stays there - the stonepathslab support class is sufficient even one cell above deep water.
+  pins: Partial-height full-footprint support does not topple a placed vessel, even perched above deep water; the reported hay-bed slide is a different support class, not any partial block.
+  caveat: Pins current behavior: partial-height slab support is accepted by both the placement search and vanilla; the liquid-target gate deliberately leaves slab placement untouched, and the stability half is the vanilla answer it must preserve.
+- ``ChestDropOnSlab_PlacesOnSlab_AndStays`` — [control]
+  A chest dropped onto the same slab geometry lands on the slab-top cell and stays there through the settle window.
+  pins: Partial-height support is legitimate for blocks without the unstable-falling behavior: the placement search's slab handling must keep serving them.
+- ``VesselDropOnStrawBedding_PlacesOnBedding_AndStays`` — [coverage]
+  A vessel drop hovering over straw bedding on flat ground places the vessel onto the cell above the bedding, and the vanilla block simulation leaves it there.
+  pins: The straw-bedding support class - the reported hay bed - is sufficient vanilla support for a placed vessel; no static partial-support class topples it.
+  caveat: Pins current behavior: partial-height bedding support is accepted by both the placement search and vanilla; the liquid-target gate deliberately leaves bedding placement untouched, and the stability half is the vanilla answer it must preserve.
+- ``VesselDropOnBeddingAtLedge_PlacesOnBedding_AndStays`` — [coverage]
+  A vessel dropped onto straw bedding at the deep water's edge lands on the cell above the bedding and stays there - the reported hay-bed slide does not reproduce under static vanilla conditions.
+  pins: The reported slide is not reproducible from a static partial-support placement in vanilla 1.22.7; the reproducible loss vector is the liquid-target sink, and a fix gate must preserve vanilla's own acceptance of partial static support.
+  caveat: Pins current behavior: the placement half records vanilla's acceptance of partial static support; the stability half records the vanilla answer, which keeps the fix scoped to the liquid/submerged-target case.
+
 ### VehicleAttachScenarios - Pickup/Place-down, Atlas, 8 row(s)
 
 Fixture: -
@@ -1450,6 +1706,8 @@ Fixture: -
 - **CarryableParity** - tests/CarryOn.Scenarios/CarryOnParityAssert.cs
 - **CarryOnParityAssert** - tests/CarryOn.Scenarios/CarryOnParityAssert.cs
 - **CarryOnScenarioBase** - tests/CarryOn.Scenarios/CarryOnScenarioBase.cs
+- **CarryStatDivergence** - tests/CarryOn.Scenarios/CarryStatDivergence.cs
+- **EntityReload** - tests/CarryOn.Scenarios/EntityReload.cs
 - **HandlerInvoke** - tests/CarryOn.Scenarios/HandlerInvoke.cs
 - **BoatFixture** - tests/CarryOn.Scenarios/Scenarios/BoatFixture.cs
 - **DropModeScenarioBase** - tests/CarryOn.Scenarios/Scenarios/DropModeScenarioBase.cs

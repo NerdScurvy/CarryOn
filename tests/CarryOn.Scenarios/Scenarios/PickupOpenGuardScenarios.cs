@@ -48,7 +48,8 @@ namespace CarryOn.Scenarios
     /// </summary>
     [Trait("area", "Pickup/Place-down")]
     [Trait("summary", "Pickup-open guard rows: a container rejects being picked while another player has it open with slot-inventory-open, while the acting player's own open GUI never blocks the action, across ground-storage bags, a world-block chest and a mounted boat cargo slot.")]
-    public class PickupOpenGuardScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class PickupOpenGuardScenarios : CarryOnScenarioBase
     {
         /// <summary>
         /// Row 1 - the targeted bag's own content GUI is open on another player:
@@ -233,6 +234,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The shipped mounted-slot guard rejects a detach while another player has that inventory open.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task MountedBag_OtherPlayerHasBagOpen_DetachRejected()
         {
             var (boat, actor, slot) = await SpawnBoatWithAttachedChest();

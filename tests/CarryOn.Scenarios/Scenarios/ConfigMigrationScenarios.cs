@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Atlas.Api;
 using Atlas.XUnit;
+using CarryOn.API.Common.Models;
 using CarryOn.Common.Models;
 using Newtonsoft.Json;
 using Xunit;
@@ -327,6 +329,267 @@ namespace CarryOn.Scenarios
             Assert.Equal(0.4f, overrideEntry.Back);
             Assert.Equal(0.7f, config.CarryHungerRate.ModifierOverrides.SlotDefaults.Hands);
             Assert.Equal(0.6f, config.CarryHungerRate.ModifierOverrides.SlotDefaults.Back);
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// v3->v4: IgnoreCarrySpeedPenalty inverts into both slot-enabled flags and
+        /// AllowSprintWhileCarrying maps to hands/back sprint allowances.
+        /// </summary>
+        [Trait("summary", "v3 IgnoreCarrySpeedPenalty and AllowSprintWhileCarrying map to CarryWalkSpeed enabled and sprint flags.")]
+        [Trait("pins", "The v3 speed-penalty and sprint booleans migrate with their slot-specific semantics.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task M131_V3_SpeedPenaltyAndSprintFlags_Migrate()
+        {
+            var ignored = FromJson("{\"ConfigVersion\":3,\"CarryOptions\":{"
+                + "\"IgnoreCarrySpeedPenalty\":true,\"AllowSprintWhileCarrying\":true}}");
+            Assert.False(ignored.CarryWalkSpeed.HandsEnabled);
+            Assert.False(ignored.CarryWalkSpeed.BackEnabled);
+            Assert.True(ignored.CarryWalkSpeed.HandsAllowSprint);
+            Assert.True(ignored.CarryWalkSpeed.BackAllowSprint);
+
+            var explicitFalse = FromJson("{\"ConfigVersion\":3,\"CarryOptions\":{"
+                + "\"IgnoreCarrySpeedPenalty\":false,\"AllowSprintWhileCarrying\":false}}");
+            Assert.True(explicitFalse.CarryWalkSpeed.HandsEnabled);
+            Assert.True(explicitFalse.CarryWalkSpeed.BackEnabled);
+            Assert.False(explicitFalse.CarryWalkSpeed.HandsAllowSprint);
+            Assert.False(explicitFalse.CarryWalkSpeed.BackAllowSprint);
+
+            // Absent keys: penalty stays enabled, sprint defaults are hands false / back true.
+            var absent = FromJson("{\"ConfigVersion\":3,\"CarryOptions\":{}}");
+            Assert.True(absent.CarryWalkSpeed.HandsEnabled);
+            Assert.True(absent.CarryWalkSpeed.BackEnabled);
+            Assert.False(absent.CarryWalkSpeed.HandsAllowSprint);
+            Assert.True(absent.CarryWalkSpeed.BackAllowSprint);
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// v3->v4: WalkSpeedOverrides token forms and partial slot defaults are preserved.
+        /// </summary>
+        [Trait("summary", "v3 WalkSpeedOverrides accepts scalar and partial object slot forms and preserves partial SlotDefaults.")]
+        [Trait("pins", "The v3 override token forms and partial slot defaults migrate without data loss.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task M132_V3_WalkSpeedOverrides_TokenFormsAndPartialDefaults()
+        {
+            var json = "{\"ConfigVersion\":3,\"CarryOptions\":{\"WalkSpeedOverrides\":{"
+                + "\"ByBlockCode\":{"
+                + "\"game:float-scalar\":-0.4,"
+                + "\"game:hands-only\":{\"Hands\":-0.25},"
+                + "\"game:back-only\":{\"Back\":-0.15}},"
+                + "\"ByBlockClass\":{"
+                + "\"BlockBarrel\":-0.3,"
+                + "\"BlockCrate\":{\"Hands\":-0.2}},"
+                + "\"SlotDefaults\":{\"Hands\":-0.12}}}}";
+
+            var config = FromJson(json);
+            var byCode = config.CarryWalkSpeed.ModifierOverrides.ByBlockCode;
+            var byClass = config.CarryWalkSpeed.ModifierOverrides.ByBlockClass;
+
+            var scalar = byCode.Find(e => e.Key == "game:float-scalar");
+            Assert.NotNull(scalar);
+            Assert.Equal(-0.4f, scalar!.Hands);
+            Assert.Equal(-0.4f, scalar.Back);
+
+            var handsOnly = byCode.Find(e => e.Key == "game:hands-only");
+            Assert.NotNull(handsOnly);
+            Assert.Equal(-0.25f, handsOnly!.Hands);
+            Assert.Null(handsOnly.Back);
+
+            var backOnly = byCode.Find(e => e.Key == "game:back-only");
+            Assert.NotNull(backOnly);
+            Assert.Null(backOnly!.Hands);
+            Assert.Equal(-0.15f, backOnly.Back);
+
+            var classScalar = byClass.Find(e => e.Key == "BlockBarrel");
+            Assert.NotNull(classScalar);
+            Assert.Equal(-0.3f, classScalar!.Hands);
+            Assert.Equal(-0.3f, classScalar.Back);
+
+            var classHandsOnly = byClass.Find(e => e.Key == "BlockCrate");
+            Assert.NotNull(classHandsOnly);
+            Assert.Equal(-0.2f, classHandsOnly!.Hands);
+            Assert.Null(classHandsOnly.Back);
+
+            // Migration sets only provided SlotDefaults values; UpgradeVersion fills remaining nulls.
+            Assert.Equal(-0.12f, config.CarryWalkSpeed.ModifierOverrides.SlotDefaults.Hands);
+            Assert.Equal(Defaults.WalkSpeedModifier[CarrySlot.Back], config.CarryWalkSpeed.ModifierOverrides.SlotDefaults.Back);
+
+            var nullDefaults = FromJson("{\"ConfigVersion\":3,\"CarryOptions\":{\"WalkSpeedOverrides\":{"
+                + "\"SlotDefaults\":{\"Hands\":null,\"Back\":null}}}}");
+            Assert.Equal(Defaults.WalkSpeedModifier[CarrySlot.Hands], nullDefaults.CarryWalkSpeed.ModifierOverrides.SlotDefaults.Hands);
+            Assert.Equal(Defaults.WalkSpeedModifier[CarrySlot.Back], nullDefaults.CarryWalkSpeed.ModifierOverrides.SlotDefaults.Back);
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// v2->v3: legacy back-slot keys move from CarryOptions to CarryablesOnBack, but only
+        /// when the config is actually at version 2.
+        /// </summary>
+        [Trait("summary", "v2 CarryOptions back-slot keys move to CarryablesOnBack, and the v2 migration guard prevents reapplying them.")]
+        [Trait("pins", "The v2 back-slot move is guarded by ConfigVersion and chained upgrades preserve unrelated v2 values.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task M141_V2_BackSlotMoves_GuardedAndChained()
+        {
+            var v2 = FromJson("{\"ConfigVersion\":2,\"CarryOptions\":{"
+                + "\"AllowChestTrunksOnBack\":true,\"AllowCratesOnBack\":true,"
+                + "\"AllowLargeChestsOnBack\":true,\"InteractSpeedMultiplier\":1.75}}");
+            Assert.Equal(CarryCodes.CurrentConfigVersion, v2.ConfigVersion);
+            Assert.True(v2.CarryablesOnBack.ChestTrunk);
+            Assert.True(v2.CarryablesOnBack.Crate);
+            Assert.True(v2.CarryOptions.AllowHighCapacityStorageOnBack);
+            Assert.Equal(1.75f, v2.CarryOptions.InteractSpeedMultiplier);
+
+            // v3 config with stale v2-era legacy keys in CarryOptions must not be remapped by v2 migration.
+            var v3 = FromJson("{\"ConfigVersion\":3,"
+                + "\"CarryablesOnBack\":{\"ChestTrunk\":false,\"Crate\":false},"
+                + "\"CarryOptions\":{\"AllowChestTrunksOnBack\":true,\"AllowCratesOnBack\":true,"
+                + "\"AllowLargeChestsOnBack\":true,\"AllowHighCapacityStorageOnBack\":false}}");
+            Assert.Equal(CarryCodes.CurrentConfigVersion, v3.ConfigVersion);
+            Assert.False(v3.CarryablesOnBack.ChestTrunk,
+                "v2 migration must not move AllowChestTrunksOnBack when ConfigVersion is not 2");
+            Assert.False(v3.CarryablesOnBack.Crate,
+                "v2 migration must not move AllowCratesOnBack when ConfigVersion is not 2");
+            Assert.False(v3.CarryOptions.AllowHighCapacityStorageOnBack,
+                "explicit v3 AllowHighCapacityStorageOnBack value is preserved without v2 remapping");
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// v5->v6: PreventSwapFromBackOnTarget merges missing defaults without dropping custom
+        /// entries and dedupes case-insensitively.
+        /// </summary>
+        [Trait("summary", "v5->v6 merges missing PreventSwapFromBackOnTarget defaults, preserves custom targets, and avoids case-insensitive duplicates.")]
+        [Trait("pins", "The v5->v6 prevent-swap merge handles null, empty, partial, custom-only, and mixed-case default entries.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task M151_V5ToV6_PreventSwapMergeCases()
+        {
+            var defaults = new CarryOptionsConfig().PreventSwapFromBackOnTarget;
+
+            var empty = FromJson("{\"ConfigVersion\":5,\"CarryOptions\":{\"PreventSwapFromBackOnTarget\":[]}}");
+            Assert.Equal(defaults, empty.CarryOptions.PreventSwapFromBackOnTarget, StringComparer.OrdinalIgnoreCase);
+
+            var partial = FromJson("{\"ConfigVersion\":5,\"CarryOptions\":{\"PreventSwapFromBackOnTarget\":[\"game:mycustom\"]}}");
+            Assert.Contains("game:mycustom", partial.CarryOptions.PreventSwapFromBackOnTarget, StringComparer.OrdinalIgnoreCase);
+            foreach (var d in defaults)
+            {
+                Assert.Contains(d, partial.CarryOptions.PreventSwapFromBackOnTarget, StringComparer.OrdinalIgnoreCase);
+            }
+            Assert.Equal(partial.CarryOptions.PreventSwapFromBackOnTarget.Length,
+                partial.CarryOptions.PreventSwapFromBackOnTarget.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+
+            // Mixed-case default present: should not be duplicated, missing defaults still merged.
+            var mixedCaseDefault = defaults.Length > 0 ? defaults[0].ToUpperInvariant() : "BEHAVIOR::CONTAINER";
+            var mixed = FromJson("{\"ConfigVersion\":5,\"CarryOptions\":{\"PreventSwapFromBackOnTarget\":[\"" + mixedCaseDefault + "\",\"mymod:target\"]}}");
+            Assert.Equal(mixed.CarryOptions.PreventSwapFromBackOnTarget.Length,
+                mixed.CarryOptions.PreventSwapFromBackOnTarget.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Contains("mymod:target", mixed.CarryOptions.PreventSwapFromBackOnTarget, StringComparer.OrdinalIgnoreCase);
+            foreach (var d in defaults)
+            {
+                Assert.Contains(d, mixed.CarryOptions.PreventSwapFromBackOnTarget, StringComparer.OrdinalIgnoreCase);
+            }
+
+            // No CarryOptions object -> config default PreventSwapFromBackOnTarget remains (no null merge crash).
+            var noOptions = FromJson("{\"ConfigVersion\":5}");
+            Assert.NotNull(noOptions.CarryOptions.PreventSwapFromBackOnTarget);
+            Assert.NotEmpty(noOptions.CarryOptions.PreventSwapFromBackOnTarget);
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// v1/flat legacy mapping covers additional flat keys beyond the minimal existing case.
+        /// </summary>
+        [Trait("summary", "Flat legacy configs map additional carryable, interactable, option, and filter keys onto structured sections.")]
+        [Trait("pins", "The v1 flat legacy table migrates representative keys from multiple structured sections.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task M161_V1LegacyFlatConfig_BroaderKeyCoverage()
+        {
+            var json = "{"
+                + "\"BarrelEnabled\":false,"
+                + "\"CrateEnabled\":false,"
+                + "\"SignEnabled\":false,"
+                + "\"InteractDoorEnabled\":false,"
+                + "\"InteractStorageEnabled\":false,"
+                + "\"AllowLargeChestsOnBack\":true,"
+                + "\"AllowCratesOnBack\":true,"
+                + "\"AllowChestTrunksOnBack\":true,"
+                + "\"RemoveInteractDelayWhileCarrying\":true,"
+                + "\"LoggingEnabled\":true,"
+                + "\"AutoMatchIgnoreMods\":[\"mymod\",\"othermod\"],"
+                + "\"RemoveBaseCarryableBehaviour\":[\"game:barrel\"]"
+                + "}";
+
+            var config = FromJson(json);
+
+            Assert.Equal(CarryCodes.CurrentConfigVersion, config.ConfigVersion);
+            Assert.False(config.Carryables.Barrel);
+            Assert.False(config.Carryables.Crate);
+            Assert.False(config.Carryables.Sign);
+            Assert.False(config.Interactables.Door);
+            Assert.False(config.Interactables.Storage);
+            Assert.True(config.CarryOptions.AllowHighCapacityStorageOnBack);
+            Assert.True(config.CarryablesOnBack.Crate);
+            Assert.True(config.CarryablesOnBack.ChestTrunk);
+            Assert.True(config.CarryOptions.RemoveInteractDelayWhileCarrying);
+            Assert.True(config.DebuggingOptions.LoggingEnabled);
+            Assert.Equal(new[] { "mymod", "othermod" }, config.CarryablesFilters.AutoMatchIgnoreMods);
+            Assert.Equal(new[] { "game:barrel" }, config.CarryablesFilters.RemoveBaseCarryableBehaviour);
+
+            Assert.NotNull(World.Api);
+            await Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Upgrade invariants: current-version configs are stable, and above-current configs
+        /// pass through without mutation of known fields or version normalization.
+        /// </summary>
+        [Trait("summary", "Upgrade is idempotent at the current version and leaves above-current configs unchanged.")]
+        [Trait("pins", "Already-current configs remain stable and future-version configs are not normalized or mutated by UpgradeVersion.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task M171_Upgrade_Invariants_IdempotentAndFutureVersionPassthrough()
+        {
+            var currentJson = "{\"ConfigVersion\":" + CarryCodes.CurrentConfigVersion + ","
+                + "\"Carryables\":{\"Chest\":false},"
+                + "\"CarryOptions\":{\"PreventSwapFromBackOnTarget\":[\"mymod:only\"]},"
+                + "\"DebuggingOptions\":{\"LoggingEnabled\":true}}";
+            var current = FromJson(currentJson);
+            Assert.Equal(CarryCodes.CurrentConfigVersion, current.ConfigVersion);
+            Assert.False(current.Carryables.Chest);
+            Assert.Equal(new[] { "mymod:only" }, current.CarryOptions.PreventSwapFromBackOnTarget);
+            Assert.True(current.DebuggingOptions.LoggingEnabled);
+
+            var round = JsonConvert.DeserializeObject<CarryOnConfig>(JsonConvert.SerializeObject(current));
+            Assert.NotNull(round);
+            round!.UpgradeVersion();
+            Assert.Equal(CarryCodes.CurrentConfigVersion, round.ConfigVersion);
+            Assert.False(round.Carryables.Chest);
+            Assert.Equal(new[] { "mymod:only" }, round.CarryOptions.PreventSwapFromBackOnTarget);
+            Assert.True(round.DebuggingOptions.LoggingEnabled);
+
+            // Above-current: no migrations defined, version and known fields remain unchanged.
+            var future = JsonConvert.DeserializeObject<CarryOnConfig>(
+                "{\"ConfigVersion\":999,\"Carryables\":{\"Chest\":false},\"CarryOptions\":{\"InteractSpeedMultiplier\":2.5}}");
+            Assert.NotNull(future);
+            future!.UpgradeVersion();
+            Assert.Equal(999, future.ConfigVersion);
+            Assert.False(future.Carryables.Chest);
+            Assert.Equal(2.5f, future.CarryOptions.InteractSpeedMultiplier);
 
             Assert.NotNull(World.Api);
             await Task.CompletedTask;

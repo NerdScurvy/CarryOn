@@ -18,7 +18,7 @@ namespace CarryOn.Scenarios.ExampleMods
     /// <summary>
     /// B1 - the exclusion-only cycle on an <b>unconditional</b> base, the one
     /// ownership shape the old captured/reconcile machinery could not cover
-    /// (C1/C2). The block is <c>carrieddemo:unconditionalbase-block</c>: a
+    /// (C1/C2). The block is <c>carrytest:unconditionalbase-block</c>: a
     /// lone unconditional priority-0 base, one instance shared by both views
     /// (the G7 finding), never captured by the old conditional-only capture and
     /// never an automap target (Block class + cube shape + no entityclass).
@@ -47,7 +47,7 @@ namespace CarryOn.Scenarios.ExampleMods
         private const int SettleTicks = 60;         // ~2 s - past the 500 ms debounce + dispatch
         private const float SeedSpeed = 2.0f;
 
-        private const string BlockCode = "carrieddemo:unconditionalbase-block";
+        private const string BlockCode = "carrytest:unconditionalbase-block";
 
         private static readonly string[] DefaultBaseFilter = ["woodchests:wtrunk"];
         private static readonly string[] DefaultExclusion = ["game:banner", "game:clutter-devastation"];
@@ -122,7 +122,7 @@ namespace CarryOn.Scenarios.ExampleMods
             var block = World.Api!.World.GetBlock(new AssetLocation(BlockCode));
             Assert.True(
                 block != null,
-                $"Row premise: the registry must hold '{BlockCode}' (CarryEntityDemo staged?)");
+                $"Row premise: the registry must hold '{BlockCode}' (CarryOnTestFixtures staged?)");
             var before = CarryOnParityAssert.Inspect(block!);
             Assert.True(
                 before.InBothSides && before.SharedInstance && before.MaxPriority == 0,

@@ -5,6 +5,90 @@ All notable changes to **Carry On** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.0-rc.2] - 2026-12-20
+
+A focused bug-fix release candidate on top of v2.0.0-rc.1. Requires Vintage Story
+1.22.0 or newer and [CarryOnLib](https://mods.vintagestory.at/carryonlib)
+1.0.0-rc.2 (bumped from rc.1 by this release for condition-operator handling),
+so update CarryOnLib alongside CarryOn. No config or saved-data changes.
+Back up worlds before updating.
+
+### Added
+
+- `/carryon-reconcile [all]` — a server command (privilege `controlserver`) that
+  reconciles each player's carry walk-speed/hunger penalties with what they are
+  actually carrying. With no argument it reconciles the invoking player; `all`
+  reconciles every online player.
+
+### Fixed
+
+- **A live config recondition no longer breaks carry on a block whose surviving
+  carryable changes shape.** With `DebuggingOptions.ReconditionOnConfigChange`
+  enabled, changing a setting that swaps which carryable a block uses - for
+  example turning `Carryables.MoldRack` off while RackEmUp is installed - could
+  leave the client with no carryable behavior for that block, so pickup and rack
+  transfers silently did nothing until the player reconnected. The reverse change
+  could leave the client holding both the old and the new behavior, so the block
+  used the wrong properties. Client reconciliation is now snapshot-authoritative
+  per entry: a named code+kind is rebuilt exactly from the snapshot (one mirror
+  mounted from its JSON) and a `null` entry leaves the kind removed, in both
+  directions.
+- **Carry walk-speed and hunger-rate penalties are now reconciled to the carried
+  block.** A slot-scoped `walkspeed`/`hungerrate` entry left behind by a carry
+  removed outside the normal remove path (an interrupted remove or a wholesale
+  clear of the carried data) no longer lingers as a phantom movement or hunger
+  penalty. Because the non-persistent `walkspeed` entry is stripped at save, a
+  carry's walk penalty is also restored at join instead of waiting for a rejoin.
+  The reconcile runs at player join, after a live behavioral recondition, and on
+  demand via `/carryon-reconcile`; re-apply is per-entry and idempotent, and only
+  `carryon:<slot>` keys are read or written, so another mod's `walkspeed`
+  modifiers are untouched.
+- **Carried placeholder no longer logs a missing-texture warning.** Corrected the
+  `carryon:carriedplaceholder` texture reference from the `survival:` domain to
+  `game:` to prevent the `wood-generic.png` warning on world entry.
+- **No more `EvaluateDotNotationLogic - Key '' not found` warning spam at
+  startup.** The shipped BetterCrates / Extra Chests / Upgradable Storage
+  patches used `&&` in their `Back.enabledCondition` expressions; the
+  dot-notation evaluator splits on single `&`/`|`, so the doubled operators
+  produced empty segments that were logged as missing keys (120 times on a
+  dedicated server start with BetterCrates, GitHub #91) and evaluated as
+  `true`. The shipped patches now use the canonical single operators, and the
+  required CarryOnLib 1.0.0-rc.2 evaluator accepts both `&`/`&&` and `|`/`||`
+  spellings and ignores empty segments, so conditions in either spelling
+  evaluate without warnings.
+- **Carried cinnamon ferns now show their brown center and fern-specific
+  seasonal tint.** A cinnamon fern planted in a flowerpot or planter has
+  pre-coloured cinnamon-brown fertile fronds at its center and turns
+  cinnamon-orange in autumn; when carried it previously rendered uniformly
+  green with no center at all, because the fern render item pinned the var1
+  shape (the one variant without a center) and applied a single generic
+  foliage tint over the whole mesh. The carried plant now renders as two
+  meshes — fronds tinted with `seasonalCinnamonfern` plus the untinted brown
+  center — via `ignoreElements`/`selectiveElements` on the vanilla var2 shape.
+  The center shows whenever carried, independent of the pot's position-derived
+  variant. Render-only; no gameplay or data change.
+- **A carried unstable-falling block dropped over water no longer ends up at
+  the bottom.** Storage vessels, flowerpots, planters, and loot vessels are no
+  longer placed into liquid or onto a submerged seabed target by the drop
+  search. It now lands on the nearest reachable solid support (shore, pool
+  rim, or partial block); when none is reachable, it falls back to the dropped
+  block entity near the player. Chests and hand placement are unchanged.
+- **Vintage Story 1.23 compatibility fixes.** Updated the carried-animation
+  attachment-point naming for the 1.23 format, added a 1.23 attachment-point
+  compatibility patch, and handled nullable 1.23 API annotation changes in
+  carry/client/server code paths.
+- **Localization updates.** Filled missing localization keys across non-English
+  language files, fixed broken Japanese strings and stale comment keys, and
+  applied wording/grammar corrections across Belarusian, Czech, German,
+  Spanish, Italian, Japanese, Korean, Polish, Russian, and Ukrainian.
+
+### Internal
+
+- Test-only (not shipped with the mod): the ExampleMods suite was rewired onto the
+  shared `CarryOnTestFixtures` mod, RackEmUp mold block-entity guard rows were
+  added, the carry-stat reconcile landed with its scenario rows, and new config
+  model / tree-serializer / migration / watchdog scenario coverage was added.
+
 ## [2.0.0-rc.1] - 2026-10-14
 
 First release candidate of the 2.0 line. Requires Vintage Story 1.22.0 or newer

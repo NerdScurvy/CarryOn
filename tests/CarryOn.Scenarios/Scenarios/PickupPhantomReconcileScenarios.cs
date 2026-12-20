@@ -72,7 +72,8 @@ namespace CarryOn.Scenarios
     [Trait("area", "Pickup/Place-down")]
     [Trait("summary", "Pickup-side phantom reconciliation on the vanilla wire: a claim-denied pickup must resync the cells the client optimistically cleared, including an attached sign the engine's multiblock walk does not cover, while a fully captured cluster resyncs nothing.")]
     [AtlasDataFiles("fixtures/TrunkSignConfig", TargetPath = "ModConfig")]
-    public class PickupPhantomReconcileScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class PickupPhantomReconcileScenarios : CarryOnScenarioBase
     {
         private const string TrunkFirstPart = "trunk";
 
@@ -128,6 +129,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The engine's coverage is what saves us; it also forbids spraying cells outside the structure.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task DeniedTrunkPickup_EngineMarkAlreadyCoversTheWholeStructure()
         {
             Assert.True(Mod.Config.Carryables.ChestTrunk, "Seed did not enable trunk carrying");
@@ -198,6 +203,10 @@ namespace CarryOn.Scenarios
         [Trait("evidence", "Landed red on the pre-fix head: only the two structure cells were resynced, nothing at the sign.")]
         [Trait("decision", "12")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task DeniedTrunkPickup_ResyncsTheAttachedSignCellToo()
         {
             Assert.True(Mod.Config.Carryables.ChestTrunk, "Seed did not enable trunk carrying");
@@ -265,6 +274,10 @@ namespace CarryOn.Scenarios
         [Trait("redfirst", "true")]
         [Trait("evidence", "Landed red on the pre-fix head: the success branch sent no reconciliation, so the picker kept an invisible sign.")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task PickedUpClusterWithDeniedSign_ResyncsLeftBehindSign()
         {
             Assert.True(Mod.Config.CarryOptions.CarryAttachedWallSigns,
@@ -327,6 +340,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "No new traffic where the reconcile set is a single cell.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task DeniedPlainBlockPickup_MarksNoCellBeyondTheAimedOne()
         {
             ClearStaleClaims();
@@ -378,6 +395,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "An empty reconcile set adds no traffic.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task SuccessfulPlainBlockPickup_ReconcilesNothing()
         {
             ClearStaleClaims();
@@ -422,6 +443,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The divergence predicate must not reconcile every candidate sign cell unconditionally.")]
         [Trait("role", "control")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task PickedUpClusterWithPermittedSign_DoesNotResyncTheCapturedSign()
         {
             Assert.True(Mod.Config.CarryOptions.CarryAttachedWallSigns,

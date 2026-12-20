@@ -96,6 +96,7 @@ Plant template files (e.g., `plants-small.json`, `plants-medium.json`) define pl
 - `planted-flower-...`
 - `planted-mushroom`
 - `planted-fern`
+- `planted-fern-cinnamonfern` (two-slot: tinted fronds + untinted brown center)
 - `planted-croton`
 - `planted-cactus`
 - `planted-reed-...`

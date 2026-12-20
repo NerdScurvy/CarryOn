@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Atlas.Api;
 using CarryOn.API.Common.Models;
 using CarryOn.API.Event.Data;
+using CarryOn.Common.Behaviors;
 using CarryOn.Common.Models;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -16,11 +17,12 @@ namespace CarryOn.Scenarios
     /// <summary>
     /// Shared fixtures and probes for the dropped-block DropMode scenario
     /// classes (EnclosedRoomDropScenarios, GravityDropScenarios,
-    /// DropOnClaimScenarios). All geometry stays inside the Atlas writable zone
-    /// around spawn (spike-pinned ~±24 cells), keeps fixtures ≥ 6 cells from its
-    /// row's count radii, and uses the DropFlows/DroppedTrunkHole conventions
-    /// (survival joins, config restore in finally, BlockDropped subscription,
-    /// snapshot/count helpers).
+    /// DropOnClaimScenarios, UnstableFallingDropScenarios). All geometry stays
+    /// inside the Atlas writable zone around spawn (spike-pinned ~±24 cells),
+    /// keeps fixtures ≥ 6 cells from its row's count radii, and uses the
+    /// DropFlows/DroppedTrunkHole conventions (survival joins, config
+    /// restore in finally, BlockDropped subscription, snapshot/count
+    /// helpers).
     /// </summary>
     public abstract class DropModeScenarioBase : CarryOnScenarioBase
     {
@@ -30,6 +32,9 @@ namespace CarryOn.Scenarios
         protected const string WaterCode = "game:water-still-7";
         protected const string CarriedBlockEntityCode = "carryon:carriedblock";
         protected const string ItemEntityCode = "game:item";
+        protected const string VesselExactCode = "game:storagevessel";
+        protected const string VesselFirstPart = "storagevessel";
+        protected const string FlowerpotFirstPart = "flowerpot";
 
         protected BlockPos Pt(int dx, int dy, int dz) => World.Spawn.Offset(dx, dy, dz);
 
@@ -75,6 +80,110 @@ namespace CarryOn.Scenarios
             Assert.True(carried != null, $"Chest pickup failed: {failure}");
             Assert.True(carried!.Block?.Code?.ToString()?.StartsWith("game:chest-", StringComparison.Ordinal) == true,
                 $"Carried block should be a chest, found {carried.Block?.Code}");
+            AssertAir(fixturePos);
+            return carried;
+        }
+
+        // ---- Block-registry resolution ----
+
+        /// <summary>
+        /// Finds a block by the first part of its code, preferring an exact
+        /// code when one exists (the fired-container fixtures prefer the
+        /// old-format codes the shipped carry patches condition). The
+        /// registry iterates in block-id order, so the fallback pick is
+        /// deterministic per engine version.
+        /// </summary>
+        protected Block? FindBlockByFirstCodePart(string firstCodePart, string? preferredCode = null)
+        {
+            Block? fallback = null;
+            foreach (var block in World.Api.World.Blocks)
+            {
+                if (block?.Code == null || block.BlockId == 0) continue;
+                if (preferredCode != null && block.Code.ToString() == preferredCode) return block;
+                if (fallback == null && block.Code.FirstCodePart() == firstCodePart) fallback = block;
+            }
+            return fallback;
+        }
+
+        /// <summary>
+        /// Finds a block by the first part of its code among blocks the
+        /// server's behavioral conditioning actually made carryable - the
+        /// fixture every drop row can pick up. Prefers an exact code when
+        /// that block is carryable; otherwise takes the first carryable
+        /// candidate in block-id order, deterministic per engine and mod
+        /// version.
+        /// </summary>
+        protected Block? FindCarryableByFirstCodePart(string firstCodePart, string? preferredCode = null)
+        {
+            Block? fallback = null;
+            foreach (var block in World.Api.World.Blocks)
+            {
+                if (block?.Code == null || block.BlockId == 0) continue;
+                if (block.GetBehavior<BlockBehaviorCarryable>() == null) continue;
+                if (preferredCode != null && block.Code.ToString() == preferredCode) return block;
+                if (fallback == null && block.Code.FirstCodePart() == firstCodePart) fallback = block;
+            }
+            return fallback;
+        }
+
+        /// <summary>
+        /// Places a fired storage vessel fixture at air level (resolving the
+        /// exact vessel code the shipped carry patch conditions), stands the
+        /// player beside it, picks the vessel into the hands carry, and
+        /// asserts the fixture cell is consumed. Returns the carried block.
+        /// </summary>
+        protected async Task<CarriedBlock> AcquireVesselAsync(ITestPlayer player, BlockPos fixturePos)
+        {
+            var vessel = FindBlockByFirstCodePart(VesselFirstPart, VesselExactCode);
+            Assert.True(vessel != null, $"No {VesselFirstPart} block found in the block registry");
+            return await AcquireResolvedBlockAsync(player, fixturePos, vessel!, VesselFirstPart, "storage vessel");
+        }
+
+        /// <summary>
+        /// Places a carryable flowerpot fixture at air level, resolved among
+        /// blocks the conditioning actually made carryable - the flowerpot
+        /// registry mixes fired, raw and glazed variants, and only the
+        /// patched ones pick up. Stands the player beside it, picks the pot
+        /// into the hands carry, and asserts the fixture cell is consumed.
+        /// Returns the carried block.
+        /// </summary>
+        protected async Task<CarriedBlock> AcquireFlowerpotAsync(ITestPlayer player, BlockPos fixturePos)
+        {
+            var flowerpot = FindCarryableByFirstCodePart(FlowerpotFirstPart);
+            Assert.True(flowerpot != null, $"No carryable {FlowerpotFirstPart} block found in the block registry");
+            return await AcquireResolvedBlockAsync(player, fixturePos, flowerpot!, FlowerpotFirstPart, "flowerpot");
+        }
+
+        /// <summary>
+        /// Places a carryable fixture resolved by the first part of its code
+        /// (optional exact-code preference), stands the player beside it,
+        /// picks the block into the hands carry, and asserts the fixture
+        /// cell is consumed. The carryable-scoped resolver guarantees the
+        /// fixture picks up under the seeded config. Returns the carried
+        /// block.
+        /// </summary>
+        protected async Task<CarriedBlock> AcquireCarryableByFirstPartAsync(
+            ITestPlayer player, BlockPos fixturePos, string firstCodePart, string? preferredCode, string label)
+        {
+            var fixture = FindCarryableByFirstCodePart(firstCodePart, preferredCode);
+            Assert.True(fixture != null, $"No carryable {firstCodePart} block found in the block registry");
+            var family = fixture!.Code!.FirstCodePart();
+            return await AcquireResolvedBlockAsync(player, fixturePos, fixture!, family, label);
+        }
+
+        /// <summary>Shared body of the fixture acquires: place, stand, pick up, assert.</summary>
+        protected async Task<CarriedBlock> AcquireResolvedBlockAsync(
+            ITestPlayer player, BlockPos fixturePos, Block fixture, string firstCodePart, string label)
+        {
+            var fixtureCode = fixture.Code!.ToString();
+            World.SetBlock(fixtureCode, fixturePos);
+            Assert.Equal(fixtureCode, World.BlockAt(fixturePos).Code?.ToString());
+            await player.TeleportTo(fixturePos.DownCopy());
+
+            var carried = Actions.PickUpIntoHands(player.Entity, fixturePos, out var failure);
+            Assert.True(carried != null, $"{label} pickup failed: {failure}");
+            Assert.True(carried!.Block?.Code?.FirstCodePart() == firstCodePart,
+                $"Carried block should be a {label}, found {carried.Block?.Code}");
             AssertAir(fixturePos);
             return carried;
         }
@@ -277,6 +386,73 @@ namespace CarryOn.Scenarios
             Assert.True(floor.BlockId != 0 && floor.MatterState == EnumMatterState.Solid,
                 $"Cell below {pos} must be solid, found {floor.Code}");
         }
+
+        // ---- Aftermath observation ----
+
+        // Tick the world in windows and trace after each window, so the
+        // vanilla block simulation's reaction is visible in a row's failure
+        // output while an end-state assert is being pinned.
+        protected const int AftermathWindows = 8;
+        protected const int TicksPerWindow = 25;
+
+        /// <summary>Lists cells within the box whose block code's first part matches.</summary>
+        protected List<BlockPos> CellsAroundWithFirstPart(BlockPos center, int radius, int yRadius, string firstCodePart)
+        {
+            var found = new List<BlockPos>();
+            var accessor = World.Api.World.BlockAccessor;
+            for (int dx = -radius; dx <= radius; dx++)
+            for (int dy = -yRadius; dy <= yRadius; dy++)
+            for (int dz = -radius; dz <= radius; dz++)
+            {
+                var pos = new BlockPos(center.X + dx, center.Y + dy, center.Z + dz);
+                if (accessor.GetBlock(pos).Code?.FirstCodePart() == firstCodePart) found.Add(pos);
+            }
+            return found;
+        }
+
+        protected static string FormatCells(List<BlockPos> cells)
+        {
+            if (cells.Count == 0) return "none";
+            var parts = new List<string>(cells.Count);
+            foreach (var cell in cells) parts.Add($"{cell.X},{cell.Y},{cell.Z}");
+            return string.Join(" | ", parts);
+        }
+
+        /// <summary>
+        /// One line of the aftermath trace: where the dropped block's family
+        /// sits, how many item entities are near, and any other entities in
+        /// the area - a vanilla falling-block entity would surface here.
+        /// </summary>
+        protected string DescribeDropoutAround(BlockPos center, string firstCodePart)
+        {
+            var cells = CellsAroundWithFirstPart(center, 6, 4, firstCodePart);
+            var others = new List<string>();
+            foreach (var e in World.Api.World.LoadedEntities.Values)
+            {
+                var code = e.Code?.ToString() ?? "";
+                if (code.Length == 0) continue;
+                if (code == CarriedBlockEntityCode || code == ItemEntityCode || code == "game:player") continue;
+                var p = e.Pos.AsBlockPos;
+                if (Math.Abs(p.X - center.X) <= 6 && Math.Abs(p.Y - center.Y) <= 6 && Math.Abs(p.Z - center.Z) <= 6)
+                    others.Add($"{code}@{p.X},{p.Y},{p.Z}");
+            }
+            return $"blocks[{FormatCells(cells)}] items={CountItemEntitiesAround(center, 6)} others[{string.Join(" | ", others)}]";
+        }
+
+        /// <summary>Ticks the world in windows, tracing the aftermath after each window.</summary>
+        protected async Task<List<string>> SettleAndTraceAsync(BlockPos center, string firstCodePart)
+        {
+            var trace = new List<string>();
+            for (int window = 0; window < AftermathWindows; window++)
+            {
+                await World.Ticks(TicksPerWindow);
+                trace.Add($"{(window + 1) * TicksPerWindow}t: {DescribeDropoutAround(center, firstCodePart)}");
+            }
+            return trace;
+        }
+
+        protected static bool IsSameCell(BlockPos a, BlockPos b)
+            => a.X == b.X && a.Y == b.Y && a.Z == b.Z;
 
         // ---- No-clobber snapshot ----
 

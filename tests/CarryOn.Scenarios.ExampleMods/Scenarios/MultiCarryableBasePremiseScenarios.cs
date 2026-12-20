@@ -10,7 +10,7 @@ namespace CarryOn.Scenarios.ExampleMods
 {
     /// <summary>
     /// Premise probe: the
-    /// <c>carrieddemo:multicarry-block</c>'s two <c>carryon:carryable</c>
+    /// <c>carrytest:multicarry-block</c>'s two <c>carryon:carryable</c>
     /// <c>behaviors</c> array entries must instantiate as TWO live behaviors. This
     /// needs a pristine boot (the class boots its own world; no row flips the
     /// conditional), so it lives in its own class rather than the flipped
@@ -34,7 +34,7 @@ namespace CarryOn.Scenarios.ExampleMods
     [AtlasDataFiles("fixtures/MultiCarryablePremise", TargetPath = "ModConfig")]
     public class MultiCarryableBasePremiseScenarios : CarryOnScenarioBase
     {
-        private const string MultiCarryBlock = "carrieddemo:multicarry-block";
+        private const string MultiCarryBlock = "carrytest:multicarry-block";
 
         /// <summary>
         /// With the conditional disabled at a pristine boot the unconditional base must

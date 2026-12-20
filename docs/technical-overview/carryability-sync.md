@@ -270,9 +270,22 @@ suffer, while a clone is retired from its own view without leaving a half-reconc
 Normalizing to per-view instances would break the reference-identity removal and fix no observed
 defect. Test-side counterpart: `CarryOnParityAssert.SharedInstance`.
 
-Removal is by reference **or by the same predicate the server's deferred strip uses** —
-`IsConditionalBehavior`, never runtime type — so an unconditional sibling of the same kind always
-survives. A sync must never be able to delete a behavior the server never conditioned.
+Removal is by reference **or by kind**, and the scope of the kind-sweep depends on whether the
+snapshot covers the code:
+
+- **Entry-covered** (the snapshot names this code and kind): the kind is reconciled to the entry
+  **exactly** — every same-kind behavior is removed, conditional or unconditional, before the
+  entry's mirror is mounted anew (or left removed when the entry's JSON is null). The engine join
+  payload is a boot-era snapshot, so a mid-session recondition that changes the survivor's shape
+  (a conditional merge replaced by an unconditional overlay, or the reverse) leaves the engine
+  copy stale; the snapshot is authoritative for every code it covers. Reconciling type-wide is
+  also what keeps the mount from duplicating a survivor — the client runs no multiple-behavior
+  resolver.
+- **Shrink** (a code that left the managed set, so the snapshot is silent about it): removal stays
+  scoped to the same predicate the server's deferred strip uses — `IsConditionalBehavior`, never
+  runtime type — so an unconditional sibling of the same kind always survives. A sync must never
+  be able to delete a behavior the server never conditioned, and a silent code gives no evidence
+  the server stopped conditioning it.
 
 ### 5.5 The shrink pass
 

@@ -27,12 +27,12 @@ using static CarryOn.Common.Models.CarryCodes;
 
 [assembly: ModInfo("Carry On",
     modID: "carryon",
-    Version = "2.0.0-rc.1",
+    Version = "2.0.0-rc.2",
     Description = "Adds the capability to carry various things",
     Website = "https://github.com/NerdScurvy/CarryOn",
     Authors = new[] { "copygirl", "NerdScurvy" })]
 [assembly: ModDependency("game", "1.22.0")]
-[assembly: ModDependency("carryonlib", "1.0.0-rc.1")]
+[assembly: ModDependency("carryonlib", "1.0.0-rc.2")]
 
 namespace CarryOn
 {

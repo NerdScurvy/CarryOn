@@ -229,18 +229,35 @@ state that no amount of reconnecting refreshes.
 **Accepted trade.** Reconciliation costs a broadcast on every denial, and the sign sweep runs on
 every server-side pickup to produce the candidate set it needs.
 
-### DD-013 - Client reconcile keys on instance identity, never runtime type
+### DD-013 - Client reconcile scopes its type-sweep by snapshot coverage
 
-**Decision.** Server-side conditioning strips and client-side reconciliation both remove a behavior
-by reference or by its `CreatedByConditioning` marker — never by runtime type.
+**Decision.** Server-side conditioning still strips a behavior by reference or by its
+`CreatedByConditioning` marker — never by runtime type. Client-side reconciliation, however, scopes
+its type-sweep on whether the **snapshot covers** the code:
 
-**Why.** Removal by type destroys coexistence. A block can legitimately carry an *unconditional*
-base carryable alongside a *conditional* patch of the same kind; a type-wide filter removes both,
-silently deleting the base. Identity-keyed removal leaves the unconditional sibling alone.
+- **Entry-covered** (the snapshot names this code and kind) → reconcile that kind *exactly*: every
+  same-kind behavior, conditional or unconditional, is removed, then exactly one mirror is mounted
+  from the entry's JSON (a `null` entry leaves the kind removed).
+- **Silent** (the code left the managed set, so the snapshot says nothing about it) → remove only
+  what the snapshot can justify: the client's own mirrors by reference, and the engine-loaded
+  conditionals by `IsConditionalBehavior`.
 
-**Accepted trade.** Every mutation site must own and mark what it removes rather than filtering a
-type, which is more bookkeeping than a type check — and a site that forgets to own its mutation is a
-permanent, invisible one-way edit.
+**Why.** The two scopes answer different questions. Removal by *type* alone destroys coexistence: a
+block can legitimately carry an unconditional base carryable alongside a conditional patch of the
+same kind, and a blanket filter removes both, silently deleting the base. But a code the snapshot
+*does* cover is the snapshot's to settle — the engine join payload is boot-era, so a mid-session
+recondition that changes which shape survives (a conditional merge replaced by an unconditional
+overlay, or the reverse) leaves the engine copy stale, and the client runs no multiple-behavior
+resolver to collapse a duplicate. Identity-keyed removal only would leave that stale copy mounted,
+which is the mid-session survivor-staleness defect. A silent code, by contrast, gives no evidence
+about any specific behavior, so identity-keying is what keeps it from deleting a sibling the server
+may still hold.
+
+**Accepted trade.** Every mutation site must still own and mark what it removes rather than
+filtering a type, which is more bookkeeping than a type check — and a site that forgets to own its
+mutation is a permanent, invisible one-way edit. The two scopes also mean a reader can no longer
+assume "the client removes only what it owns": for an entry-covered kind it removes exactly what the
+snapshot says exists there, owned or not.
 
 ### DD-014 - The `WrittenCells` leash is anchored on the actor, not the message
 

@@ -22,12 +22,12 @@ namespace CarryOn.Scenarios.ExampleMods
     /// type, so the enabled conditional destroys the base, and a Mode-B
     /// enabled→disabled reload strips the flattened survivor leaving nothing).
     ///
-    /// Two custom blocks from CarryEntityDemo:
-    ///   carrieddemo:multicarry-block - base carryable (patchPriority 2, Hands+Back)
+    /// Two custom blocks from CarryOnTestFixtures:
+    ///   carrytest:multicarry-block - base carryable (patchPriority 2, Hands+Back)
     ///     + conditional carryable on carryon.Carryables.Chest (patchPriority 1, Hands
     ///     only). The coexistence premise; correct survivor is the base (higher
     ///     priority, enabled).
-    ///   carrieddemo:conditional-only-block - single conditional carryable on Chest
+    ///   carrytest:conditional-only-block - single conditional carryable on Chest
     ///     (the shipped single-behavior shape). Green controls: block-level enable /
     ///     disable for a lone conditional must keep working unchanged.
     ///
@@ -43,8 +43,8 @@ namespace CarryOn.Scenarios.ExampleMods
     [AtlasDataFiles("fixtures/ReconditionOnChangeConfig", TargetPath = "ModConfig")]
     public class MultiCarryableCoexistenceScenarios : CarryOnScenarioBase
     {
-        private const string MultiCarryBlock = "carrieddemo:multicarry-block";
-        private const string ConditionalOnlyBlock = "carrieddemo:conditional-only-block";
+        private const string MultiCarryBlock = "carrytest:multicarry-block";
+        private const string ConditionalOnlyBlock = "carrytest:conditional-only-block";
 
         private const int WaitTimeoutTicks = 150; // ~5 s at ~33 ms pacing
         private const int SettleTicks = 60;       // ~2 s - past the 500 ms debounce + dispatch

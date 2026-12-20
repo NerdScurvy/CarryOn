@@ -1,6 +1,6 @@
 # CarryOn Chat Commands
 
-Carry On exposes a client-side `.carryon` chat command tree for gameplay toggles and HUD debug settings, and two server-side `/carryon-*` commands for server administration.
+Carry On exposes a client-side `.carryon` chat command tree for gameplay toggles and HUD debug settings, and three server-side `/carryon-*` commands for server administration.
 
 ## Availability
 
@@ -204,6 +204,33 @@ Example:
 /carryon-recover
 /carryon-recover 25
 /carryon-recover 0
+```
+
+### `/carryon-reconcile [all]`
+
+Reconciles each player's slot-scoped **carry walk-speed and hunger-rate penalties** with
+what they are actually carrying. CarryOn keeps a `carryon:Hands` / `carryon:Back` penalty
+entry in step with the carried block; if a carry is removed outside the normal path (for
+example an interrupted remove, or a wholesale clear of the carried data) the entry can be
+left behind and the player keeps a phantom movement or hunger penalty with nothing
+carried. This command clears such an entry, and re-applies a penalty a load dropped.
+
+- **Privilege:** `controlserver`
+- **Usage:** `/carryon-reconcile [all]`
+  - no argument — reconcile the invoking player.
+  - `all` — reconcile every online player.
+
+The penalties are also reconciled automatically at player join and after a live behavioral
+recondition (`DebuggingOptions.ReconditionOnConfigChange`), so this command is the manual
+escape hatch for a divergence introduced by some other path. It only reads and writes the
+mod's own `carryon:<slot>` entries; another mod's `walkspeed` modifiers (for example the
+vanilla worn-armour one) are never touched.
+
+Example:
+
+```text
+/carryon-reconcile
+/carryon-reconcile all
 ```
 
 ## Notes

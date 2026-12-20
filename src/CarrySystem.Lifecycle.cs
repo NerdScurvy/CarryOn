@@ -135,7 +135,7 @@ namespace CarryOn
                 api.Event.PlayerJoin += onServerPlayerJoinSendCarryability;
             }
 
-            var serverCommands = new ServerCommands(api, ConfigService);
+            var serverCommands = new ServerCommands(api, ConfigService, CarryHandler!);
             serverCommands.Register();
         }
 

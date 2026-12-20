@@ -3,12 +3,12 @@
 
 ## Totals
 
-47 tests across 16 classes: 16 Atlas-boot classes, 0 plain test classes.
+50 tests across 16 classes: 16 Atlas-boot classes, 0 plain test classes.
 No non-test classes.
 
 ## Annotation coverage
 
-Rows: 47/47 with `summary`, 47/47 with `pins`, 47/47 with `role`.
+Rows: 50/50 with `summary`, 50/50 with `pins`, 50/50 with `role`.
 Classes: 16/16 with `area`, 16/16 with `summary`.
 
 ## Class list
@@ -19,7 +19,7 @@ Classes: 16/16 with `area`, 16/16 with `summary`.
 | ConvergenceCombinedScenarios | Example mods | 1 | Atlas | Green control on a lone unconditional base: base and exclusion prefixes added and then cleared together must still restore the base. | fixtures/ConvergenceRestoreConfig |
 | ConvergenceExclusionScenarios | Example mods | 1 | Atlas | Exclusion-only cycle on a lone unconditional base: adding the block to the exclusion array strips it type-wide, and clearing the entry must restore the base. | fixtures/ConvergenceRestoreConfig |
 | ConvergenceStagedClearScenarios | Example mods | 1 | Atlas | Staged clear on a lone unconditional base: clearing only the base prefix must leave the block excluded, and the later exclusion clear must still restore it. | fixtures/ConvergenceRestoreConfig |
-| DisabledPrimaryMergeScenarios | Example mods | 5 | Atlas | The resolver must never merge an overlay onto a condition-disabled base: an unconditional overlay must survive unmerged when the block's only non-override is condition-disabled, while the healthy merge and the shipped strip are unchanged. | fixtures/MultiCarryablePremise |
+| DisabledPrimaryMergeScenarios | Example mods | 6 | Atlas | The resolver must never merge an overlay onto a condition-disabled base: an unconditional overlay must survive unmerged when the block's only non-override is condition-disabled, while the healthy merge and the shipped strip are unchanged. | fixtures/MultiCarryablePremise |
 | EntityCarryAttachScenarios | Example mods | 4 | Atlas | Entity-carry attach rows: pick the CarryEntityDemo cube up into an entity-carried block and pin that attaching it into a cargo-boat slot is refused with slot-entity-not-attachable. | - |
 | MultiCarryableBasePremiseScenarios | Example mods | 1 | Atlas | Pristine-boot discriminator: with the conditional disabled, two same-name carryable behaviors must coexist as two instances and the unconditional base must survive. | fixtures/MultiCarryablePremise |
 | MultiCarryableCoexistenceScenarios | Example mods | 5 | Atlas | A block carrying an unconditional base plus a conditional carryable must keep the base through conditioning, while the shipped single-behavior enable and disable controls still work. | fixtures/ReconditionOnChangeConfig |
@@ -27,7 +27,7 @@ Classes: 16/16 with `area`, 16/16 with `summary`.
 | MultiblockRotationCodeScenarios | Example mods | 2 | Atlas | Characterisation rows pinning an engine bug: the rotated block code is rebuilt from a hard-coded monolithic type segment, so a non-monolithic dummy family rotates into the vanilla family. | - |
 | OverlayPatchPriorityWarningScenarios | Example mods | 1 | Atlas | An overlay that omits patchPriority must warn exactly once per recondition, while an overlay declaring an explicit zero stays silent, and the warning never changes resolution. | fixtures/OverlayReconditionConfig |
 | OverlayReconditionScenarios | Example mods | 2 | Atlas | Overlay merge across a recondition: RackEmUp's overlay properties merged into the mold rack's base must survive one or more signature-dirty reloads. | fixtures/OverlayReconditionConfig |
-| RackEmUpScenarios | Example mods | 5 | Atlas | RackEmUp end-to-end rows: drive the real put/take handlers against a placed vanilla mold rack and assert the slot and inventory truth plus the client-visible transfer toasts. | fixtures/ModConfig |
+| RackEmUpScenarios | Example mods | 7 | Atlas | RackEmUp end-to-end rows: drive the real put/take handlers against a placed vanilla mold rack and assert the slot and inventory truth plus the client-visible transfer toasts. | fixtures/ModConfig |
 | RemoveBasePriorityCarveOutScenarios | Example mods | 2 | Atlas | Priority carve-out controls: the base filter only ever removes a priority-0 base, so a matched block whose surviving carryable has positive priority must stay carryable. | fixtures/RemoveBaseSymmetryConfig |
 | RemoveBaseShapeScenarios | Example mods | 4 | Atlas | Shape matrix for the base filter: each row measures the unmatched distribution, then re-applies the filter and asserts the matched pass empties both arrays, with the last row proving in-session reversibility. | fixtures/RemoveBaseSymmetryConfig |
 | WideMultiblockClaimScenarios | Example mods | 4 | Atlas | Claim-straddle rows on a 4-long multiblock whose configured footprint leaves the old radius scan: pickup must walk the real footprint so no in-claim dummy or its sign is carried off. | fixtures/WideMultiblockConfig |
@@ -77,7 +77,7 @@ Fixture: fixtures/ConvergenceRestoreConfig
   pins: The intermediate state must not burn the record the final clear needs; the staged clear converges like a fresh boot.
   evidence: Failed on the pre-fix head, where the intermediate state burned the record the final clear needed.
 
-### DisabledPrimaryMergeScenarios - Example mods, Atlas, 5 row(s)
+### DisabledPrimaryMergeScenarios - Example mods, Atlas, 6 row(s)
 
 Fixture: fixtures/MultiCarryablePremise
 
@@ -88,6 +88,9 @@ Fixture: fixtures/MultiCarryablePremise
 - ``EnabledBase_OverlayStillMerges_HealthyPathUnchanged`` — [control]
   With the base's condition satisfied, the overlay merges onto it and the survivor is a mount carrying properties from both, so the healthy merge path is unchanged.
   pins: The healthy merge still produces a survivor carrying the base's condition and the overlay's keys.
+- ``FlipBaseCondition_SurvivorKindTracksCondition`` — [regression]
+  Across a live flip of the base's condition the survivor's kind tracks it - a conditional merge mount when the base is enabled, an unconditional standalone overlay when it is disabled - and the block stays carryable and pickable throughout.
+  pins: A survivor whose kind changes from conditional to unconditional mid-session still resolves to a carryable, pickable block - the server-half payload the client state reconcile must mount.
 - ``SingleDisabledNonOverride_StillStripped`` — [control]
   A lone condition-disabled non-override is still stripped to not-carryable, so the fallback that nominates a survivor and the final removal pass are not weakened.
   pins: The shipped single-behavior strip is unchanged by the fix.
@@ -201,7 +204,7 @@ Fixture: fixtures/OverlayReconditionConfig
   A merged run must leave the baseline's captured JSON byte-identical and merge onto a fresh mount rather than a baseline-owned instance, so the overlay is a faithful merge and not a second application.
   pins: The resolver's merge target is a mount created for the run, never a baseline-owned instance.
 
-### RackEmUpScenarios - Example mods, Atlas, 5 row(s)
+### RackEmUpScenarios - Example mods, Atlas, 7 row(s)
 
 Fixture: fixtures/ModConfig
 
@@ -221,6 +224,16 @@ Fixture: fixtures/ModConfig
   A carried anvil mold, the non-moldrackable tooltype, is rejected with the incompatibility failure code and toast, keeping the carry and leaving the empty slot empty.
   pins: The incompatibility rejection is keyed on the vanilla moldrackable attribute and reports its own failure code.
   decision: 18
+- ``PutShatteredMold_RejectsWithShatteredCode_KeepsCarry`` — [contract]
+  A carried mold whose ToolMold block-entity tree reports shattered=true is rejected with the shattered failure code and toast, keeping the carry and leaving the empty slot empty.
+  pins: The shattered guard validates the carried mold's block-entity tree - the real source of mold state - and reports its own failure code.
+  decision: 18
+  caveat: The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.
+- ``PutPartiallyPouredMold_RejectsWithNonemptyCode_KeepsCarry`` — [contract]
+  A carried mold whose ToolMold block-entity tree reports fillLevel>0 is rejected with the non-empty failure code and toast, keeping the carry and leaving the empty slot empty.
+  pins: The non-empty guard validates the carried mold's block-entity tree - the real source of mold state - and reports its own failure code.
+  decision: 18
+  caveat: The headless suite exercises only the server-authoritative path; the client pre-hold CanPut check is not covered here.
 - ``TakeFromEmptySlot_RejectsSilently_HandsStayEmpty`` — [contract]
   Taking from an empty rack slot answers the default failure code, which sends no toast: the hands stay empty, the slot stays empty, and no IngameError reaches the client.
   pins: The silent empty-slot take: the default failure code is deliberately not toasted.

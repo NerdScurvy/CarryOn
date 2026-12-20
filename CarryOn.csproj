@@ -3,7 +3,7 @@
 		
 		<AssemblyTitle>Carry On</AssemblyTitle>
 		<Authors>copygirl,NerdScurvy</Authors>
-		<Version>2.0.0-rc.1</Version>
+		<Version>2.0.0-rc.2</Version>
 		
 		<Description>Vintage Story mod which adds the capability to carry various things</Description>
 		<RepositoryUrl>https://github.com/NerdScurvy/CarryOn</RepositoryUrl>
@@ -58,6 +58,13 @@
             <Private>false</Private>
         </Reference>
 		<ProjectReference Include="..\CarryOnLib\CarryOnLib.csproj" Private="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Test-only seam: the scenario suite drives the event-driven carry-stat reconcile
+		     (CarryHandler.ReconcileAllPlayers) directly instead of waiting on a timer. The
+		     named assembly is the test project and never ships. -->
+		<InternalsVisibleTo Include="CarryOn.Scenarios" />
 	</ItemGroup>
 	
 	<ItemGroup Condition="'$(Configuration)' == 'Release'">

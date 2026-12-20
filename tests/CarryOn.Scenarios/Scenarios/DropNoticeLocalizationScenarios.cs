@@ -36,8 +36,7 @@ namespace CarryOn.Scenarios
     /// </summary>
     [Trait("area", "Drop")]
     [Trait("summary", "Drop-notice localization rows: a joined player picks up and drops a chest, and the row asserts the chat notice the dropping player receives resolves in their language, stays single-recipient, and never emits a raw slot key.")]
-    public class DropNoticeLocalizationScenarios : CarryOnScenarioBase
-    {
+    public class DropNoticeLocalizationScenarios : CarryOnScenarioBase    {
         private const string German = "de";
         private const string ChestCode = "game:chest-east";
 
@@ -58,8 +57,7 @@ namespace CarryOn.Scenarios
         [Trait("role", "regression")]
         [Trait("redfirst", "true")]
         [Trait("evidence", "Failed on the unfixed head with the German player receiving the English sentence from the server-locale lookup.")]
-        [AtlasScenario(RollbackWorld = true)]
-        public async Task DropNotice_GermanPlayer_TextIsGerman()
+        [AtlasScenario(RollbackWorld = true)]        public async Task DropNotice_GermanPlayer_TextIsGerman()
         {
             string english = Lang.Get(DropNoticeKey);
             string german = Lang.GetL(German, DropNoticeKey);
@@ -99,8 +97,7 @@ namespace CarryOn.Scenarios
         [Trait("summary", "A player on the server's own language still reads exactly the pre-fix sentence, split-asserted against the server-locale template.")]
         [Trait("pins", "The pre-fix resolution path for a same-locale player is unchanged.")]
         [Trait("role", "control")]
-        [AtlasScenario(RollbackWorld = true)]
-        public async Task DropNotice_EnglishPlayer_TextUnchanged()
+        [AtlasScenario(RollbackWorld = true)]        public async Task DropNotice_EnglishPlayer_TextUnchanged()
         {
             string english = Lang.Get(DropNoticeKey);
             (string prefix, string suffix) = SplitOnPlaceholders(english);
@@ -136,8 +133,7 @@ namespace CarryOn.Scenarios
         [Trait("summary", "After a player drops a chest, the dropper receives the notice and a second player in the same session receives nothing.")]
         [Trait("pins", "The drop notice is a single-recipient send, not a broadcast.")]
         [Trait("role", "regression")]
-        [AtlasScenario(RollbackWorld = true)]
-        public async Task DropNotice_SingleRecipient_BystanderGetsNothing()
+        [AtlasScenario(RollbackWorld = true)]        public async Task DropNotice_SingleRecipient_BystanderGetsNothing()
         {
             string english = Lang.Get(DropNoticeKey);
             (string prefix, string _) = SplitOnPlaceholders(english);
@@ -179,8 +175,7 @@ namespace CarryOn.Scenarios
         [Trait("summary", "After a hands drop, no chat line contains the raw slot lang key token.")]
         [Trait("pins", "The slot word resolves through the locale table instead of falling back to a raw key.")]
         [Trait("role", "regression")]
-        [AtlasScenario(RollbackWorld = true)]
-        public async Task DropNotice_NeverEmitsRawSlotKey()
+        [AtlasScenario(RollbackWorld = true)]        public async Task DropNotice_NeverEmitsRawSlotKey()
         {
             ITestPlayer player = await JoinPlayer("Tester");
 

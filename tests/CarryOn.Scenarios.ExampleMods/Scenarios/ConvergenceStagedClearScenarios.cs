@@ -17,7 +17,7 @@ namespace CarryOn.Scenarios.ExampleMods
 {
     /// <summary>
     /// B3 - the staged clear that burned the old record (C3) on an
-    /// <b>unconditional</b> base (<c>carrieddemo:unconditionalbase-block</c>,
+    /// <b>unconditional</b> base (<c>carrytest:unconditionalbase-block</c>,
     /// the G7 shared-instance shape). With both prefixes active, clearing
     /// only the base prefix made the restore pass remount the base from its
     /// record and drop the record - and the still-matching exclusion strip
@@ -47,7 +47,7 @@ namespace CarryOn.Scenarios.ExampleMods
         private const int SettleTicks = 60;         // ~2 s - past the 500 ms debounce + dispatch
         private const float SeedSpeed = 2.0f;
 
-        private const string BlockCode = "carrieddemo:unconditionalbase-block";
+        private const string BlockCode = "carrytest:unconditionalbase-block";
 
         private static readonly string[] DefaultBaseFilter = ["woodchests:wtrunk"];
         private static readonly string[] DefaultExclusion = ["game:banner", "game:clutter-devastation"];
@@ -122,7 +122,7 @@ namespace CarryOn.Scenarios.ExampleMods
             var block = World.Api!.World.GetBlock(new AssetLocation(BlockCode));
             Assert.True(
                 block != null,
-                $"Row premise: the registry must hold '{BlockCode}' (CarryEntityDemo staged?)");
+                $"Row premise: the registry must hold '{BlockCode}' (CarryOnTestFixtures staged?)");
             var before = CarryOnParityAssert.Inspect(block!);
             Assert.True(
                 before.InBothSides && before.SharedInstance && before.MaxPriority == 0,

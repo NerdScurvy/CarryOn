@@ -1,0 +1,37 @@
+{
+	"code": "fern-center",
+	"variantgroups": [
+		{
+			"code": "type",
+			"states": [ "cinnamonfern" ]
+		},
+		{
+			"code": "size",
+			"states": [ "", "large" ]
+		}
+	],
+	"shapeByType": {
+		"fern-center-cinnamonfern-large": {
+			"base": "game:block/plant/fern/cinnamonfern/planter/var2",
+			"selectiveElements": [ "origin/center-untinted/*", "origin 1/center-untinted/*" ]
+		},
+		"fern-center-cinnamonfern": {
+			"base": "game:block/plant/fern/cinnamonfern/flowerpot/var2",
+			"selectiveElements": [ "origin/center-untinted/*", "origin 1/center-untinted/*" ]
+		}
+	},
+	"texturesByType": {
+		"fern-center-cinnamonfern*": {
+			"short": {"base": "game:block/plant/fern/cinnamonfern/short"},
+			"center1": {"base": "game:block/plant/fern/cinnamonfern/center1"},
+			"center2": {"base": "game:block/plant/fern/cinnamonfern/center2"},
+			"tall": {"base": "game:block/plant/fern/cinnamonfern/tall"}
+		}
+	},
+	"creativeinventory": {},
+	"attributes": {
+		"handbook": {
+			"exclude": true
+		}
+	}
+}

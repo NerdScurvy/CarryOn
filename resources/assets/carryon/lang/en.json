@@ -91,6 +91,6 @@
 	"place-down-failed-block-out-of-reach": "Cannot place carried block here, it is too far away",
  	"entity-handler-not-configured": "This entity cannot be picked up",
 	"vanilla-detach-blocked": "Attached with CarryOn - use the carry interaction to take it off",
-  "backpack-slots-full": "No empty backpack slot stow this item",
+  "backpack-slots-full": "No empty backpack slot to stow this item",
 	"blockhelp-bag-pickup": "Pick item into hands"
 }

@@ -6,12 +6,12 @@ It reflects the current implementation:
 
 - `BehavioralConditioning.Init` runs a **convergence pass** (pass 0) and then six derivation passes over all world blocks, executed by five collaborating classes (`BehavioralConditioning`, `ConditioningBaseline`, `BlockFilter`, `MultipleBehaviorResolver`, `BehaviorAutoMapper`).
 - Every behavior the world boots with is captured as a **per-world baseline** before any pass can mutate it, and pass 0 restores that baseline at the start of every later run — so each run **converges** to what a fresh boot with the same config would produce, and every filter edit is reversible in both directions (§3).
-- All conditioning removal is **instance-owned**: a behavior is removed by reference or by its `CreatedByConditioning` marker, never by runtime type — so an unconditional sibling of the same kind always survives (the coexistence fix).
+- All conditioning removal on the **server** is **instance-owned**: a behavior is removed by reference or by its `CreatedByConditioning` marker, never by runtime type — so an unconditional sibling of the same kind always survives (the coexistence fix). The client's *entry-covered* reconcile is the one deliberate type-wide exception (§10.2): it rebuilds a kind to match the snapshot exactly, because the engine join payload cannot express a change in which shape survives.
 - Multiple `BlockBehaviorCarryable` instances are resolved by `patchPriority`, with optional property overlays when `overrideExistingProperties` is enabled, and condition-aware candidate selection. The resolver is **config-independent**: it decides which carryable survives and nothing else. The merge lands on a **fresh mount** every run, so an overlay's contribution survives any number of reconditions.
 - `RemoveBaseCarryableBehaviour` is its own **late, union-level** pass (pass 8): it removes the resolved priority-0 base from *every* view that holds it and marks it dirty, which is what makes the removal reversible on the next run (pass 0).
 - Auto-mapping extends carryable coverage to mod blocks that share game-block signatures, and only ever targets blocks with *no* carryable behavior present. Its clones are marked, so the next run un-creates them before the passes re-derive.
 - Config-driven exclusions strip carryable behaviors from explicitly blocked code prefixes, last.
-- In Mode B (`DebuggingOptions.ReconditionOnConfigChange`), a config edit re-runs the whole pipeline and broadcasts a **carryability snapshot**; the client reconciles onto it with the same instance-owned semantics.
+- In Mode B (`DebuggingOptions.ReconditionOnConfigChange`), a config edit re-runs the whole pipeline and broadcasts a **carryability snapshot**; the client reconciles onto it — entry-covered kinds rebuilt to match the snapshot exactly, silent codes kept predicate-scoped (§10.2).
 
 ## 0. Scope
 
@@ -238,11 +238,11 @@ Empty/whitespace conditions mean "no condition" and are never treated as conditi
 **Composite conditions** are supported by the dot-notation evaluator (real patches):
 
 ```json
-"enabledCondition": "carryon.Carryables.Chest&&carryon.CarryOptions.AllowHighCapacityStorageOnBack"
+"enabledCondition": "carryon.Carryables.Chest&carryon.CarryOptions.AllowHighCapacityStorageOnBack"
 "enabledCondition": "carryon.Carryables.Clutter&carryon.Carryables.Bookshelf"
 ```
 
-**Coexistence — an unconditional base plus a conditional patch** (from the CarryEntityDemo test block):
+**Coexistence — an unconditional base plus a conditional patch** (from the CarryOnTestFixtures test block):
 
 ```json
 "behaviors": [
@@ -503,9 +503,9 @@ The snapshot is sent:
 
 `CarrySystem.OnCarryabilityStateSync` applies each entry via `SyncCarryabilityBehavior`, with the same instance-owned discipline as the server:
 
-1. Remove the client's **earlier snapshot mirrors** of that kind (tracked in `syncedOwnedMirrors`, by reference) plus the **engine-loaded conditional behaviors** of that kind — by the `IsConditionalBehavior` predicate, the same one the server's deferred strip uses. Never by runtime type, so an unconditional base survives client-side reconciliation too.
-2. Mount a fresh mirror from the snapshot JSON — **unless the surviving behavior is unconditional** (`IsConditionalBehavior` false after `Initialize`): the engine-loaded behavior already provides that state, and the client runs no multiple-behavior resolver to collapse a duplicate, so mounting would duplicate it. A `null` JSON entry simply leaves the behavior removed.
-3. Codes that left the managed set (shrinking snapshot) have mirrors + raw conditionals of both kinds removed.
+1. An **entry-covered** kind (the snapshot names this code and kind) is reconciled to the snapshot **exactly**: remove the client's **earlier snapshot mirrors** of that kind (tracked in `syncedOwnedMirrors`, by reference) **and every engine-loaded behavior of that kind, conditional or unconditional**. The engine join payload is a boot-era snapshot, so a recondition that changes the survivor's shape (a conditional merge replaced by an unconditional overlay, or the reverse) leaves the engine copy stale; the snapshot is authoritative for every code it covers, and the client runs no multiple-behavior resolver — so the type-wide sweep is also what keeps the fresh mount from duplicating a survivor.
+2. Mount a fresh mirror from the snapshot JSON **whenever the JSON is present** — there is **no skip-mount**. The engine-loaded behavior a skip would have leaned on is exactly the stale copy step 1 just removed; a `null` JSON entry leaves the kind removed.
+3. Codes that left the managed set (shrinking snapshot, so the snapshot is *silent* about them) keep the conditional-scoped discipline: only the mirrors (by reference) and the engine-loaded conditional behaviors (`IsConditionalBehavior`, the predicate the server's deferred strip uses) of both kinds are removed, so an unconditional sibling the server may still hold is never deleted.
 4. `RebuildClientDerivedState` regenerates the transform template manager from the reconciled registry, then fully invalidates the render caches (`EntityCarryRenderer.InvalidateRenderCaches()`) — a remounted behavior is invisible to both cache layers, so anything materialized from the old manager/behaviors has to be dropped, not reused (see the renderer pipeline doc §10 for why a cache-key change alone would not work).
 
 This client-side path is documented, not machine-verified: no test in the repository executes `SyncCarryabilityBehavior` or `RebuildClientDerivedState` — the same harness limit the `OnCarryabilityStateSync` hardening recorded when it closed (see also `carryability-sync.md` §5).
@@ -515,11 +515,11 @@ flowchart TD
     srv["Server - BuildStateMessage<br>managed = baseline codes ∪ codes with live conditionals<br>both kinds per code - null JSON = stripped"]
     send["Broadcast after each Mode B recondition<br>+ send to each joining player"]
     recv["Client OnCarryabilityStateSync"]
-    rm["Per entry + kind:<br>remove earlier mirrors by reference<br>+ engine conditionals by predicate<br>never an unconditional sibling"]
-    q{"Snapshot JSON present<br>and survivor is conditional?"}
-    mount["Mount fresh mirror from JSON<br>Initialize + track in syncedOwnedMirrors"]
-    skip["Mount nothing<br>engine base already provides it<br>or: stripped stays removed"]
-    shrink["Codes gone from the managed set<br>remove mirrors + raw conditionals<br>of both kinds"]
+    rm["Entry-covered + kind:<br>remove earlier mirrors by reference<br>+ every engine behavior of that kind<br>conditional or unconditional"]
+    q{"Snapshot JSON present?"}
+    mount["Mount fresh mirror from JSON<br>Initialize + track in syncedOwnedMirrors<br>exactly one per kind"]
+    skip["Mount nothing<br>stripped (null) stays removed"]
+    shrink["Codes gone from the managed set<br>remove mirrors + raw conditionals only<br>(predicate-scoped)"]
     derived["RebuildClientDerivedState<br>transform templates<br>+ full render-cache invalidation"]
 
     srv --> send --> recv --> rm --> q
@@ -530,8 +530,8 @@ flowchart TD
 
 ### 10.3 Documented residuals
 
-- The snapshot expresses only the *conditional* per-kind state. An **unconditional** base that the matched-base pass (pass 8) or the exclusion pass (pass 9) removed server-side *is* in the managed set — the baseline captured it — but the client deliberately never removes an unconditional engine behavior, because mounting a replacement would duplicate it and the client runs no resolver. The client therefore keeps its raw engine copy until reconnect. Server-side pickup is unaffected: the passes already removed the behavior the server validates against (the G5–G8 rows assert the denial server-side), so the divergence is client-local rendering/interaction.
-- The skip-mount assumes client and server assets match (an unconditional engine base exists client-side to provide the state).
+- **Entry-covered removal is exact, so the engine copy does not survive.** The snapshot names both kinds for every code the baseline captured, `null` for a kind that is stripped. An **unconditional** base that the matched-base pass (pass 8) or the exclusion pass (pass 9) removed server-side is in the managed set, so its entry reads `null`; because the entry-covered sweep is type-wide, the client removes the raw engine copy instead of keeping it until reconnect (as it previously did — the client's refusal to touch an unconditional engine behavior was the same gate that made a mid-session recondition drop a survivor). Server-side pickup is unaffected either way: the passes already removed the behavior the server validates against, so the denial is server-local (the G5–G8 rows assert it server-side).
+- **A silent code is still left alone.** A code the snapshot does not mention at all left the managed set, and a missing code is not evidence that the server stopped conditioning any specific behavior. The shrink path therefore stays predicate-scoped, so an unconditional sibling of the same kind survives client-side — by design, not as an oversight.
 
 ---
 

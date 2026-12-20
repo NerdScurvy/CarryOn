@@ -313,20 +313,27 @@ namespace CarryOn.Client.Logic.TransformTemplates
                 .ToList();
 
             var transformTemplateCodes = carryableWithTemplates
-                .SelectMany(b => b.GetBehavior<BlockBehaviorCarryable>().TransformTemplates)
+                .SelectMany(b => b.GetBehavior<BlockBehaviorCarryable>()?.TransformTemplates ?? [])
                 .ToHashSet();
 
             var manager = new TransformTemplateManager(api);
             manager.LoadTemplates([.. transformTemplateCodes]);
 
             var carryablesToResolve = api.World.Blocks
-                .Where(b => b.GetBehavior<BlockBehaviorCarryable>() != null &&
-                            (b.GetBehavior<BlockBehaviorCarryable>().TransformTemplates != null || b.GetBehavior<BlockBehaviorCarryable>().HasLocalTransformGroups))
+                .Where(b =>
+                {
+                    var behavior = b.GetBehavior<BlockBehaviorCarryable>();
+                    return behavior != null && (behavior.TransformTemplates != null || behavior.HasLocalTransformGroups);
+                })
                 .ToList();
 
             foreach (var block in carryablesToResolve)
             {
-                manager.ResolveForBehavior(block, block.GetBehavior<BlockBehaviorCarryable>());
+                var behavior = block.GetBehavior<BlockBehaviorCarryable>();
+                if (behavior != null)
+                {
+                    manager.ResolveForBehavior(block, behavior);
+                }
             }
 
             return manager;

@@ -282,6 +282,20 @@ namespace CarryOn.Common.Services
         }
 
         /// <summary>
+        /// Reconciles the slot-scoped carry stat entries (walk speed / hunger rate) against the
+        /// carried tree for the given entity, treating the carried tree as the source of truth.
+        /// Clears an orphaned <c>carryon:&lt;slot&gt;</c> stat left by a carry that was removed
+        /// without running its remove funnel, and restores a non-persistent walk entry that the
+        /// entity save path dropped across a load. Internal reconciliation seam - not part of the
+        /// public <see cref="ICarryManager"/> surface.
+        /// </summary>
+        /// <param name="entity">The entity whose carry stat entries are reconciled.</param>
+        internal void ReconcileCarriedStats(Entity entity)
+        {
+            Services.State.ReconcileCarriedStats(entity);
+        }
+
+        /// <summary>
         /// Configures the server network channel used to send hotbar lock-state packets.
         /// </summary>
         /// <param name="serverChannel">The server network channel.</param>
