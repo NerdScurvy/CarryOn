@@ -67,7 +67,7 @@ namespace CarryOn.Utility
         /// </summary>
         /// <param name="world"></param>
         /// <returns></returns>
-        public static CarrySystem GetCarrySystem(this IWorldAccessor world)
+        public static CarrySystem? GetCarrySystem(this IWorldAccessor world)
             => world.Api.ModLoader.GetModSystem<CarrySystem>();
 
         /// <summary>

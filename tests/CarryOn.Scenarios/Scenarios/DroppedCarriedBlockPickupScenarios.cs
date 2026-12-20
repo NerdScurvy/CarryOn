@@ -39,7 +39,8 @@ namespace CarryOn.Scenarios
     /// </summary>
     [Trait("area", "Drop")]
     [Trait("summary", "Dropped carried-block entities staged as real spawns through the entity pickup handler assert the shipped owner-first pickup policy with its grace window, the present-but-unreadable tree gate, and the entity reach gate, with deliberate creative bypass halves pinning each opt-in.")]
-    public class DroppedCarriedBlockPickupScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class DroppedCarriedBlockPickupScenarios : CarryOnScenarioBase
     {
         private const int StaleBlockId = 999999;
 
@@ -54,6 +55,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The survival half of the owner-first pickup policy with its grace window.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task StrangerWithinGrace_PickUpInSurvival_Denied_EntityProtected()
         {
             Assert.Equal(CarryOn.Common.Models.PickupAccess.OwnerFirst,
@@ -86,6 +91,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The grace window is the only stranger barrier; past it anyone may pick the drop up.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task StrangerPastGrace_PickUpInSurvival_Allowed_CarriesChest()
         {
             ITestPlayer owner = await JoinPlayer("Dropper");
@@ -118,6 +127,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The owner may always pick their own drop up, grace window notwithstanding.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task OwnerWithinGrace_PickUpInSurvival_Allowed_CarriesChest()
         {
             ITestPlayer owner = await JoinPlayer("Dropper");
@@ -150,6 +163,10 @@ namespace CarryOn.Scenarios
         [Trait("role", "regression")]
         [Trait("decision", "19")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task StrangerWithinGrace_PickUpInCreative_Allowed_BypassesOwnerFirst()
         {
             ITestPlayer owner = await JoinPlayer("Dropper");
@@ -183,6 +200,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The survival half of the unreadable-tree gate, with the raw tree preserved for later recovery.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task UnreadableTree_PickUpInSurvival_Denied_EntityProtected()
         {
             ITestPlayer owner = await JoinPlayer("Recoverer");
@@ -258,6 +279,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The entity-pickup reach gate keeps the entity-out-of-reach code for entity targets rather than inheriting the block code.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task BeyondReach_PickUpInSurvival_Denied_EntityProtected()
         {
             int reach = Mod.Config.CarryOptions.MaxInteractionDistance;
@@ -296,6 +321,10 @@ namespace CarryOn.Scenarios
         [Trait("evidence", "Failed without the production change that added the creative exemption.")]
         [Trait("decision", "19")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task BeyondReach_PickUpInCreative_Allowed_CarriesChest()
         {
             int reach = Mod.Config.CarryOptions.MaxInteractionDistance;

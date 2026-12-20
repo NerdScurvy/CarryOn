@@ -33,7 +33,8 @@ namespace CarryOn.Scenarios
     /// </summary>
     [Trait("area", "Pickup/Place-down")]
     [Trait("summary", "Attach and detach rows over the real server message handlers and the guarded vanilla TryRemoveAttachment on a sailed cargo boat: the marked-stack attach round trip, the anti-yank block, the failure-code distinction, the unresolvable-stack gate with its creative recovery, and the attach reach gate.")]
-    public class VehicleAttachScenarios : CarryOnScenarioBase
+        [Trait("area", "VanillaWire")]
+public class VehicleAttachScenarios : CarryOnScenarioBase
     {
         /// <summary>
         /// A carried chest attaches into the boat's chest-capable cargo slot: the slot then
@@ -145,6 +146,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The attach failure-code distinction for item-class carries that carry no block-entity data.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task AttachCarriedBag_RejectsWithSlotIncompatibleBlock()
         {
             BlockPos bagPos = World.Spawn.Offset(2, 1, 0);
@@ -189,6 +194,10 @@ namespace CarryOn.Scenarios
         [Trait("role", "regression")]
         [Trait("decision", "20")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task UnresolvableCargoStack_DetachInSurvival_Denied_KeepsSlot()
         {
             var (boat, player, slot) = await SpawnCargoBoatWithCarriedChest();
@@ -270,6 +279,10 @@ namespace CarryOn.Scenarios
         [Trait("pins", "The attach reach gate still answers entity-out-of-reach after being retargeted onto the shared reach predicate.")]
         [Trait("role", "regression")]
         [AtlasScenario(RollbackWorld = true)]
+
+
+        [Trait("kind", "wire-tap")]
+
         public async Task AttachBeyondReach_Survival_RejectsWithEntityOutOfReach()
         {
             int reach = Mod.Config.CarryOptions.MaxInteractionDistance;

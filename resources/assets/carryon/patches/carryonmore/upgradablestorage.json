@@ -14,7 +14,7 @@
 				"slots": {
 					"Hands": {},
 					"Back": {
-						"enabledCondition": "carryon.Carryables.Chest&&carryon.CarryOptions.AllowHighCapacityStorageOnBack",
+						"enabledCondition": "carryon.Carryables.Chest&carryon.CarryOptions.AllowHighCapacityStorageOnBack",
 						"walkSpeedModifier": -0.2
 					}
 				},
@@ -49,7 +49,7 @@
 				"slots": {
 					"Hands": {},
 					"Back": {
-						"enabledCondition": "carryon.Carryables.Chest&&carryon.CarryOptions.AllowHighCapacityStorageOnBack",
+						"enabledCondition": "carryon.Carryables.Chest&carryon.CarryOptions.AllowHighCapacityStorageOnBack",
 						"walkSpeedModifier": -0.2
 					}
 				},
@@ -88,7 +88,7 @@
 						"hungerModifier": 0.3
 					},
 					"Back": {
-						"enabledCondition": "carryon.CarryablesOnBack.ChestTrunk&&carryon.CarryOptions.AllowHighCapacityStorageOnBack",
+						"enabledCondition": "carryon.CarryablesOnBack.ChestTrunk&carryon.CarryOptions.AllowHighCapacityStorageOnBack",
 						"walkSpeedModifier": -0.3,
 						"hungerModifier": 0.4
 					}
@@ -121,7 +121,7 @@
 						"hungerModifier": 0.3
 					},
 					"Back": {
-						"enabledCondition": "carryon.CarryablesOnBack.ChestTrunk&&carryon.CarryOptions.AllowHighCapacityStorageOnBack",
+						"enabledCondition": "carryon.CarryablesOnBack.ChestTrunk&carryon.CarryOptions.AllowHighCapacityStorageOnBack",
 						"walkSpeedModifier": -0.3,
 						"hungerModifier": 0.4
 					}
@@ -157,7 +157,7 @@
 				"slots": {
 					"Hands": {},
 					"Back": {
-						"enabledCondition": "carryon.CarryablesOnBack.StorageVessel&&carryon.CarryOptions.AllowHighCapacityStorageOnBack"
+						"enabledCondition": "carryon.CarryablesOnBack.StorageVessel&carryon.CarryOptions.AllowHighCapacityStorageOnBack"
 					}
 				},
 				"patchPriority": 1
@@ -191,7 +191,7 @@
 				"slots": {
 					"Hands": {},
 					"Back": {
-						"enabledCondition": "carryon.CarryablesOnBack.StorageVessel&&carryon.CarryOptions.AllowHighCapacityStorageOnBack"
+						"enabledCondition": "carryon.CarryablesOnBack.StorageVessel&carryon.CarryOptions.AllowHighCapacityStorageOnBack"
 					}
 				},
 				"patchPriority": 1

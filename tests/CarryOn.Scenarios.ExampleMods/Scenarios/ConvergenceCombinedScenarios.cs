@@ -17,7 +17,7 @@ namespace CarryOn.Scenarios.ExampleMods
 {
     /// <summary>
     /// B2 - the green control on an <b>unconditional</b> base
-    /// (<c>carrieddemo:unconditionalbase-block</c>, the G7 shared-instance
+    /// (<c>carrytest:unconditionalbase-block</c>, the G7 shared-instance
     /// shape): base + exclusion prefixes added and then cleared
     /// <b>together</b>. Green through the whole sequence, before and after the
     /// pass-0 rewrite: the base pass marks what it removes even while the
@@ -43,7 +43,7 @@ namespace CarryOn.Scenarios.ExampleMods
         private const int SettleTicks = 60;         // ~2 s - past the 500 ms debounce + dispatch
         private const float SeedSpeed = 2.0f;
 
-        private const string BlockCode = "carrieddemo:unconditionalbase-block";
+        private const string BlockCode = "carrytest:unconditionalbase-block";
 
         private static readonly string[] DefaultBaseFilter = ["woodchests:wtrunk"];
         private static readonly string[] DefaultExclusion = ["game:banner", "game:clutter-devastation"];
@@ -118,7 +118,7 @@ namespace CarryOn.Scenarios.ExampleMods
             var block = World.Api!.World.GetBlock(new AssetLocation(BlockCode));
             Assert.True(
                 block != null,
-                $"Row premise: the registry must hold '{BlockCode}' (CarryEntityDemo staged?)");
+                $"Row premise: the registry must hold '{BlockCode}' (CarryOnTestFixtures staged?)");
             var before = CarryOnParityAssert.Inspect(block!);
             Assert.True(
                 before.InBothSides && before.SharedInstance && before.MaxPriority == 0,

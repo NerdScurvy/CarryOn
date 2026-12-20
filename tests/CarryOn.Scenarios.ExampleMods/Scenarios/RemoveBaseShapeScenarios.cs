@@ -17,7 +17,7 @@ namespace CarryOn.Scenarios.ExampleMods
 {
     /// <summary>
     /// G5–G8 - the <c>RemoveBaseCarryableBehaviour</c> shape matrix, on four
-    /// CarryEntityDemo blocktypes added for these rows.
+    /// CarryOnTestFixtures blocktypes added for these rows.
     /// <para>
     /// Each row drives the filter through a live edit so it observes the
     /// <b>transition</b>: with the filter cleared it asserts the "before" distribution
@@ -42,16 +42,16 @@ namespace CarryOn.Scenarios.ExampleMods
         private const int SettleTicks = 60;         // ~2 s - past the 500 ms debounce + dispatch
         private const float SeedSpeed = 2.0f;
 
-        private const string ZeroPriorityMulticarry = "carrieddemo:zeropriority-multicarry-block";
-        private const string OverlayBase = "carrieddemo:overlaybase-block";
-        private const string LoneSharedBase = "carrieddemo:lonesharedbase-block";
-        private const string UnconditionalBase = "carrieddemo:unconditionalbase-block";
+        private const string ZeroPriorityMulticarry = "carrytest:zeropriority-multicarry-block";
+        private const string OverlayBase = "carrytest:overlaybase-block";
+        private const string LoneSharedBase = "carrytest:lonesharedbase-block";
+        private const string UnconditionalBase = "carrytest:unconditionalbase-block";
 
         /// <summary>All codes the class fixture's base filter matches.</summary>
         private static readonly string[] MatchedCodes =
         [
-            "carrieddemo:conditional-only-block",
-            "carrieddemo:multicarry-block",
+            "carrytest:conditional-only-block",
+            "carrytest:multicarry-block",
             ZeroPriorityMulticarry,
             OverlayBase,
             LoneSharedBase,

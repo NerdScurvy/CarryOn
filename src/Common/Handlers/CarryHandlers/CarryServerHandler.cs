@@ -23,6 +23,7 @@ namespace CarryOn.Common.Handlers.CarryHandlers
     {
         private readonly ICarryManager carryManager;
         private readonly IConfigProvider configProvider;
+        private readonly Common.Services.CarryManager? reconcileCarryManager;
         private ICoreServerAPI? api;
         private TransferLogic? transferLogic;
 
@@ -36,6 +37,7 @@ namespace CarryOn.Common.Handlers.CarryHandlers
         {
             this.carryManager = carryManager;
             this.configProvider = configProvider;
+            this.reconcileCarryManager = carryManager as Common.Services.CarryManager;
         }
 
         internal void Init(ICoreServerAPI api, TransferLogic transferLogic)
@@ -72,7 +74,7 @@ namespace CarryOn.Common.Handlers.CarryHandlers
 
                 if (RefuseOutOfReachInteract(player, message.Position)) return;
 
-                if (behavior.CanInteract(player))
+                if (behavior?.CanInteract(player) == true)
                 {
                     if (message.Selection is not { } blockSelection) return;
                     blockSelection.Block = block;
@@ -614,6 +616,36 @@ namespace CarryOn.Common.Handlers.CarryHandlers
         {
             foreach (var carried in carryManager.GetAllCarried(player.Entity))
                 carryManager.SetCarried(player.Entity, carried, carried.Slot);
+
+            // The re-apply loop above only covers readable carries; also reconcile so any orphaned
+            // walk/hunger stat on a slot the re-apply could not see (empty or unreadable) is cleared
+            // the moment the player starts playing, not on the next periodic sweep.
+            reconcileCarryManager?.ReconcileCarriedStats(player.Entity);
+        }
+
+        /// <summary>
+        /// Reconciles the slot-scoped carry walk/hunger stats for every online player. This is the
+        /// event-driven replacement for the retired periodic sweep: it runs when a live behavioral
+        /// recondition changes carryable availability, and on demand from
+        /// <c>/carryon-reconcile</c>, so no per-tick poll is needed.
+        /// </summary>
+        internal void ReconcileAllPlayers()
+        {
+            var world = api?.World;
+            if (world == null) return;
+
+            foreach (var player in world.AllPlayers)
+            {
+                if (player?.Entity != null)
+                    reconcileCarryManager?.ReconcileCarriedStats(player.Entity);
+            }
+        }
+
+        /// <summary>Reconciles the carry stats for a single player's entity (the command path).</summary>
+        internal void ReconcilePlayer(IServerPlayer player)
+        {
+            if (player?.Entity != null)
+                reconcileCarryManager?.ReconcileCarriedStats(player.Entity);
         }
 
         // ------------------------------

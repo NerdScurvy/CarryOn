@@ -307,6 +307,10 @@ namespace CarryOn.Server.Logic
                     var failureCode = string.Empty;
 
                     var multiblockBehavior = item.block.GetBehavior<BlockBehaviorMultiblock>();
+                    if (multiblockBehavior == null)
+                    {
+                        continue;
+                    }
 
                     EnumHandling handling = EnumHandling.PreventDefault;
                     if (!multiblockBehavior.CanPlaceBlock(Api.World, null, testSelection, ref handling, ref failureCode))
@@ -333,10 +337,29 @@ namespace CarryOn.Server.Logic
         private bool HasSupport(Block droppedBlock, BlockPos pos)
         {
             var targetBlock = BlockAccessor.GetBlock(pos);
+            var isUnstableFalling = CarriesUnstableFalling(droppedBlock);
 
-            if(targetBlock.MatterState is EnumMatterState.Liquid)
+            if (targetBlock.MatterState is EnumMatterState.Liquid)
             {
-                return true; // Block in liquid counts as having support - prevents sinking to murky depths (unless it is a block like a vessel that will sink with no block support)
+                // A liquid target cannot hold a block the vanilla game will sink:
+                // unstable-falling blocks (vessels, flowerpots, planters, loot
+                // vessels) placed into liquid slide to the bottom, far from where
+                // they were dropped. Refuse the placement so the drop search keeps
+                // looking for the nearest solid support (the shore or pool rim)
+                // and, when none is reachable, falls back to the entity near the
+                // player. Every other block keeps the liquid-as-support behavior
+                // (the chest drop rows pin it).
+                return !isUnstableFalling;
+            }
+
+            // The target-cell check above misses a seabed target that is not
+            // itself liquid (seagrass and other water plants are passable and
+            // replaceable). Placing an unstable block there still leaves it at
+            // the bottom of the water column, so treat a submerged target the
+            // same way.
+            if (isUnstableFalling && IsUnderLiquidSurface(pos))
+            {
+                return false;
             }
 
             var below = pos.DownCopy();
@@ -347,6 +370,48 @@ namespace CarryOn.Server.Logic
                 return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// True when a liquid cell sits above <paramref name="pos"/> before open
+        /// air or solid cover - i.e. the target is below a water surface.
+        /// Walking up through passable water plants catches a seabed target
+        /// (seagrass) that the target-cell liquid check alone misses.
+        /// </summary>
+        private bool IsUnderLiquidSurface(BlockPos pos)
+        {
+            for (var above = pos.UpCopy(); BlockAccessor.IsValidPos(above); above = above.UpCopy())
+            {
+                var block = BlockAccessor.GetBlock(above);
+                if (block == null) return false;
+                if (block.MatterState is EnumMatterState.Liquid) return true;
+                if (block.MatterState is EnumMatterState.Gas) return false;
+                if (!IsPassable(block, above)) return false;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// True when the block carries the vanilla unstable-falling behavior.
+        /// Matched by behavior type name rather than a compile-time content
+        /// reference: the behavior ships in the game's bundled content
+        /// assembly, and a name match also catches modded blocks that mount
+        /// the same behavior.
+        /// </summary>
+        private static bool CarriesUnstableFalling(Block block)
+        {
+            var behaviors = block?.BlockBehaviors;
+            if (behaviors == null) return false;
+            foreach (var behavior in behaviors)
+            {
+                if (behavior == null) continue;
+                var name = behavior.GetType().Name;
+                if (name != null && name.IndexOf("UnstableFalling", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private BlockFacing GetRandomFacing()

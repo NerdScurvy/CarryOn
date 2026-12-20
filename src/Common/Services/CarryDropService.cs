@@ -458,7 +458,8 @@ namespace CarryOn.Common.Services
             {
                 foreach (var item in invSlots.Values.Cast<ItemstackAttribute>())
                 {
-                    var itemStack = (ItemStack)item.GetValue();
+                    var itemStack = item.GetValue() as ItemStack;
+                    if (itemStack == null) continue;
                     world.SpawnItemEntity(itemStack, dropPos);
                     hadContents = true;
                     additionalDrops++;

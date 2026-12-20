@@ -1,0 +1,8 @@
+{
+  "ConfigVersion": 6,
+  "Carryables": {
+    "Sign": true,
+    "TorchHolder": true,
+    "MoldRack": true
+  }
+}

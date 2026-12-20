@@ -115,7 +115,11 @@ namespace CarryOn.Utility
             var backupAttributes = blockEntityData.Clone();
             backupAttributes.RemoveAttribute("inventory");
 
-            attr.SetString(CarryCodes.AttributeKeys.Type, blockEntityData.GetString(CarryCodes.AttributeKeys.Type));
+            var type = blockEntityData.GetString(CarryCodes.AttributeKeys.Type);
+            if (type != null)
+            {
+                attr.SetString(CarryCodes.AttributeKeys.Type, type);
+            }
             var backpack = InventoryConverter.ConvertBlockInventoryToBackpack(blockEntityData.GetTreeAttribute("inventory"));
             if (backpack != null)
                 attr.SetAttribute("backpack", backpack);

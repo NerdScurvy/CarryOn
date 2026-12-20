@@ -156,6 +156,23 @@ Developer documentation — internals, invariants, and the reasoning behind them
 - [Carried Chest/Trunk Rendering](docs/technical-overview/carried-chest-trunk-rendering.md)
 - [Carried Plant/Container Rendering](docs/technical-overview/carried-plant-container-rendering.md)
 
+## Credits
+
+**Original author:** [copygirl](https://github.com/copygirl), who created Carry On for Vintage Story and inspired the mod through [*Wearable Backpacks*][WBs] and similar Minecraft mods.
+
+**Current maintainer:** Nerdscurvy.
+
+### Localization contributors
+
+| Language | Contributor |
+| --- | --- |
+| Japanese | Macoto Hino (original translation, v1.7.4) |
+| Russian | ChimMAG |
+
+Community translation contributions are welcome. See the lang files in `resources/assets/carryon/lang/` and open a pull request or issue on GitHub.
+
+---
+
 ## Changelog
 
 Notable changes for each release are documented in [CHANGELOG.md](CHANGELOG.md).

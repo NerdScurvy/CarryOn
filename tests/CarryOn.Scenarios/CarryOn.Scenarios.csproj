@@ -5,13 +5,38 @@
 		<LangVersion>latest</LangVersion>
 		<Nullable>enable</Nullable>
 		<IsPackable>false</IsPackable>
+		<!-- run-versions.ps1 stages per-leg engine DLLs under TestResults\sweep-run.
+		     The SDK's default None glob reaches them, and ResolveAssemblyReference
+		     searches @(Content);@(None) before HintPath - so a 1.23 engine DLL left
+		     there wins over this project's VINTAGE_STORY HintPath when compiling
+		     against an older install. Keep the whole tree out of default items. -->
+		<DefaultItemExcludes>$(DefaultItemExcludes);TestResults\**</DefaultItemExcludes>
+	</PropertyGroup>
+
+	<!-- Engine-version gate: VS 1.23 replaced Entity.FromBytes(BinaryReader) with a
+	     BinarySpanReader overload (the old one is error-obsolete there; pre-1.23
+	     engines have neither the type nor the overload), so no single call site
+	     compiles on both. Engine-sensitive call sites in this suite are gated on
+	     VS_GE_1_23 so the source still compiles against every engine version the
+	     mod's modinfo game dependency claims to support (run-versions.ps1 compiles
+	     this project against each install). The version comes from the install
+	     folder name - the same folder-name-is-version convention the sweep relies
+	     on - with prerelease suffixes ("1.23.0-pre.4") dropped by matching only
+	     the leading major.minor. An unparseable name leaves the define off,
+	     which fails loudly (CS0619) rather than silently on a 1.23+ engine. -->
+	<PropertyGroup>
+		<_VsEngineFolder>$([System.IO.Path]::GetFileName('$(VINTAGE_STORY)'))</_VsEngineFolder>
+		<_VsEngineMajorMinor>$([System.Text.RegularExpressions.Regex]::Match('$(_VsEngineFolder)', '^\d+\.\d+').Value)</_VsEngineMajorMinor>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(_VsEngineMajorMinor)' != '' And $([MSBuild]::VersionGreaterThanOrEquals('$(_VsEngineMajorMinor)', '1.23'))">
+		<DefineConstants>$(DefineConstants);VS_GE_1_23</DefineConstants>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
 		<PackageReference Include="xunit" Version="2.9.*" />
-		<PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
-		<PackageReference Include="Pixnop.Atlas.XUnit" Version="0.13.1" />
+		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+		<PackageReference Include="Pixnop.Atlas.XUnit" Version="0.17.0-rc.2-wire1" />
 	</ItemGroup>
 
 	<ItemGroup>

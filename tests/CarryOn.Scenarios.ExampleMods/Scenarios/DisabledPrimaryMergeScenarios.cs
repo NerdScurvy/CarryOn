@@ -38,7 +38,7 @@ namespace CarryOn.Scenarios.ExampleMods
     /// No vanilla block can host the shape: <c>enabledCondition</c> is read only from
     /// behavior JSON (<c>BlockBehaviorCarryable.ParseBaseSettings</c>), and the resolver
     /// early-returns at one or fewer carryables, so the coverage lives here. The fixture
-    /// (<c>carrieddemo:disabledbase-overlay-block</c>) is the composition of two existing
+    /// (<c>carrytest:disabledbase-overlay-block</c>) is the composition of two existing
     /// ones - <c>overlaybase-block</c>'s priority-0 base plus priority-0
     /// <c>overrideExistingProperties</c> overlay, and <c>conditional-only-block</c>'s
     /// <c>carryon.Carryables.Chest</c> condition - with one decisive change: the condition
@@ -66,13 +66,13 @@ namespace CarryOn.Scenarios.ExampleMods
     public class DisabledPrimaryMergeScenarios : CarryOnScenarioBase
     {
         /// <summary>The M7 shape: disabled non-override base plus unconditional overlay.</summary>
-        private const string DisabledBaseOverlayBlock = "carrieddemo:disabledbase-overlay-block";
+        private const string DisabledBaseOverlayBlock = "carrytest:disabledbase-overlay-block";
 
         /// <summary>R2's healthy control: both carryables unconditional, so the merge runs.</summary>
-        private const string EnabledBaseOverlayBlock = "carrieddemo:overlaybase-block";
+        private const string EnabledBaseOverlayBlock = "carrytest:overlaybase-block";
 
         /// <summary>R3's control: a lone disabled non-override, the shipped single-behavior shape.</summary>
-        private const string SingleDisabledBlock = "carrieddemo:conditional-only-block";
+        private const string SingleDisabledBlock = "carrytest:conditional-only-block";
 
         /// <summary>Declared only by this fixture's overlay; the class default is 0.8.</summary>
         private const float OverlayOnlyInteractDelay = 1.5f;
@@ -301,6 +301,113 @@ namespace CarryOn.Scenarios.ExampleMods
         }
 
         /// <summary>
+        /// R6 - the survivor's <i>kind</i> tracks the base's condition across a live flip, and
+        /// the block stays carryable and pickable through it. This is the server-half contract
+        /// the client's state reconcile depends on: a code whose survivor changes from a
+        /// conditional merge mount to an unconditional standalone overlay (the mold rack's
+        /// <c>MoldRack: true -&gt; false</c> flip) must still emit a resolved, carryable block,
+        /// and the payload that resolution produces is an <b>unconditional</b> survivor - the
+        /// exact input the client gate has to mount.
+        /// <para>
+        /// <b>Direction.</b> The fixture boots <c>Chest=false</c> (base condition-disabled), so
+        /// the sequence is disabled -&gt; enabled -&gt; disabled. The first flip is the healthy
+        /// conditional merge (the mirror of R2); the second is the reported direction - a
+        /// conditional survivor becoming unconditional mid-session. R1 pins the boot disabled
+        /// shape and R2 the enabled merge; this row adds the re-flip and the "still carryable
+        /// and pickable throughout" clause, so a reconcile that dropped the survivor on the way
+        /// back to disabled would be caught here rather than only client-side.
+        /// </para>
+        /// <para>
+        /// Read through the live parsed fields, not the snapshot: the discriminator is the
+        /// survivor's <see cref="BlockBehaviorCarryable.EnabledCondition"/> (empty for the
+        /// standalone overlay, the base's condition for the mount) plus the overlay's own
+        /// <c>interactDelay</c>, which both survivors must keep.
+        /// </para>
+        /// </summary>
+        [Trait("summary", "Across a live flip of the base's condition the survivor's kind tracks it - a conditional merge mount when the base is enabled, an unconditional standalone overlay when it is disabled - and the block stays carryable and pickable throughout.")]
+        [Trait("pins", "A survivor whose kind changes from conditional to unconditional mid-session still resolves to a carryable, pickable block - the server-half payload the client state reconcile must mount.")]
+        [Trait("role", "regression")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task FlipBaseCondition_SurvivorKindTracksCondition()
+        {
+            Assert.NotNull(World.Api);
+            await World.Ticks(30);
+            Assert.False(
+                Mod.Config.Carryables.Chest,
+                "Row premise: the fixture must boot with chest carryables OFF, so the block's "
+                + "non-override is condition-disabled at boot and the overlay stands alone");
+
+            BlockPos pos = World.Spawn.Offset(2, 1, 0);
+            World.SetBlock(DisabledBaseOverlayBlock, pos);
+            Block block = World.BlockAt(pos);
+
+            CarryOnParityAssert.AssertPresentInBoth(
+                block,
+                "boot: with the base condition-disabled the unconditional overlay must survive "
+                + "alone, keeping the block carryable");
+
+            var bootSurvivor = SingleCarryableOf(block, DisabledBaseOverlayBlock);
+            Assert.True(
+                string.IsNullOrEmpty(bootSurvivor.EnabledCondition),
+                "boot: the standalone overlay is unconditional, so its survivor must carry no "
+                + $"condition. Actual='{bootSurvivor.EnabledCondition}'");
+            Assert.True(
+                Math.Abs(bootSurvivor.InteractDelay - OverlayOnlyInteractDelay) < 0.0001f,
+                $"boot: the standalone survivor must carry the overlay's own properties. Actual "
+                + $"InteractDelay={bootSurvivor.InteractDelay}, expected {OverlayOnlyInteractDelay}");
+
+            // Flip the base's condition ON: the merge anchor appears and the survivor becomes a
+            // conditional mount (the healthy path, the same flip R2 makes).
+            File.WriteAllText(ConfigPath, FullConfigB(chest: true));
+            await WaitForConfigAsync(c => c.Carryables.Chest, "the edit turns Carryables.Chest on");
+            await World.Ticks(SettleTicks);
+
+            CarryOnParityAssert.AssertPresentInBoth(
+                block,
+                "enabled: the block must stay carryable through the flip onto a conditional mount");
+
+            var enabledSurvivor = SingleCarryableOf(block, DisabledBaseOverlayBlock);
+            Assert.True(
+                enabledSurvivor.EnabledCondition == "carryon.Carryables.Chest",
+                "enabled: the survivor must now be a conditional merge mount carrying the base's "
+                + $"condition. Actual='{enabledSurvivor.EnabledCondition}'");
+            Assert.True(
+                Math.Abs(enabledSurvivor.InteractDelay - OverlayOnlyInteractDelay) < 0.0001f,
+                "enabled: the merged mount must still carry the overlay's properties. Actual "
+                + $"InteractDelay={enabledSurvivor.InteractDelay}, expected {OverlayOnlyInteractDelay}");
+
+            // Flip the base's condition OFF again: the reported direction. The survivor must
+            // revert to the unconditional standalone overlay and the block must remain usable.
+            File.WriteAllText(ConfigPath, FullConfigB(chest: false));
+            await WaitForConfigAsync(c => !c.Carryables.Chest, "the edit turns Carryables.Chest off");
+            await World.Ticks(SettleTicks);
+
+            CarryOnParityAssert.AssertPresentInBoth(
+                block,
+                "re-disabled: the overlay must survive alone again, so the block stays "
+                + "carryable - this is the client's unconditional-survivor payload");
+
+            var reDisabledSurvivor = SingleCarryableOf(block, DisabledBaseOverlayBlock);
+            Assert.True(
+                string.IsNullOrEmpty(reDisabledSurvivor.EnabledCondition),
+                "re-disabled: the survivor must be unconditional again - the condition left with "
+                + $"the base, so it must not linger on the overlay. Actual='{reDisabledSurvivor.EnabledCondition}'");
+            Assert.True(
+                Math.Abs(reDisabledSurvivor.InteractDelay - OverlayOnlyInteractDelay) < 0.0001f,
+                "re-disabled: the survivor must carry the overlay's own properties. Actual "
+                + $"InteractDelay={reDisabledSurvivor.InteractDelay}, expected {OverlayOnlyInteractDelay}");
+
+            // The operator-visible consequence: still pickable after the flip.
+            ITestPlayer player = await JoinPlayer("Tester");
+            await player.TeleportTo(World.Spawn.Offset(2, 0, 2));
+            var carried = Actions.PickUpIntoHands(player.Entity, pos, out var failureCode);
+            Assert.True(
+                carried != null,
+                "a block whose survivor flipped from a conditional mount to an unconditional "
+                + $"overlay must stay pickable. Actual failureCode={failureCode}");
+        }
+
+        /// <summary>
         /// R3 (control, green before and after) - a lone condition-disabled non-override is
         /// still stripped to not-carryable. This is the <c>SelectHighestPriority</c> fallback
         /// contract the M7 fix must not weaken: "no enabled candidate exists" is still
@@ -370,7 +477,7 @@ namespace CarryOn.Scenarios.ExampleMods
             Assert.True(
                 World.Api.World.GetBlock(new AssetLocation(DisabledBaseOverlayBlock)) != null,
                 $"Row premise: the registry must hold '{DisabledBaseOverlayBlock}' "
-                + "(is CarryEntityDemo staged with the fixture's blocktype?)");
+                + "(is CarryOnTestFixtures staged with the fixture's blocktype?)");
             Assert.True(
                 World.Api.World.GetBlock(new AssetLocation(EnabledBaseOverlayBlock)) != null,
                 $"Row premise: the registry must hold '{EnabledBaseOverlayBlock}', R5's "

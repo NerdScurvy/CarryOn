@@ -1,5 +1,6 @@
 # Runs the CarryOn example-mods Atlas scenario suite end to end:
-#   1. Release-builds CarryOnLib, CarryOn, RackEmUp, BarrelRackDemo and CarryEntityDemo
+#   1. Release-builds CarryOnLib, CarryOn, RackEmUp, BarrelRackDemo, CarryEntityDemo and
+#      CarryOnTestFixtures
 #      (regenerating the staged mod outputs the test host consumes) - the "Release-first"
 #      precondition, enforced instead of documented. Warnings are errors here, so
 #      the "build clean 0 warnings / 0 errors" checklist item is enforced, not just
@@ -36,16 +37,17 @@ if (-not $env:VINTAGE_STORY_DATA) {
     exit 1
 }
 
-# CarryOnLib, RackEmUp, BarrelRackDemo and CarryEntityDemo are sibling checkouts of
-# the CarryOn repo (the same sibling layout the test project's ProjectReference and
-# AtlasMods staging assume).
+# CarryOnLib, RackEmUp, BarrelRackDemo, CarryEntityDemo and CarryOnTestFixtures are
+# sibling checkouts of the CarryOn repo (the same sibling layout the test project's
+# ProjectReference and AtlasMods staging assume).
 $libProject = Join-Path $PSScriptRoot "..\..\..\CarryOnLib\CarryOnLib.csproj"
 $modProject = Join-Path $PSScriptRoot "..\..\CarryOn.csproj"
 $rackEmUpProject = Join-Path $PSScriptRoot "..\..\..\RackEmUp\RackEmUp.csproj"
 $barrelRackProject = Join-Path $PSScriptRoot "..\..\..\BarrelRackDemo\BarrelRackDemo.csproj"
 $carryEntityDemoProject = Join-Path $PSScriptRoot "..\..\..\CarryEntityDemo\CarryEntityDemo.csproj"
+$carryTestFixturesProject = Join-Path $PSScriptRoot "..\..\..\CarryOnTestFixtures\CarryOnTestFixtures.csproj"
 
-foreach ($project in @($libProject, $modProject, $rackEmUpProject, $barrelRackProject, $carryEntityDemoProject)) {
+foreach ($project in @($libProject, $modProject, $rackEmUpProject, $barrelRackProject, $carryEntityDemoProject, $carryTestFixturesProject)) {
     if (-not (Test-Path $project)) {
         Write-Error "Project not found at '$project'. Expected the checkout as a sibling of the CarryOn repo."
         exit 1
@@ -70,6 +72,10 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "== Building CarryEntityDemo ($Configuration) =="
 dotnet build $carryEntityDemoProject -c $Configuration -p:TreatWarningsAsErrors=true
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "== Building CarryOnTestFixtures ($Configuration) =="
+dotnet build $carryTestFixturesProject -c $Configuration -p:TreatWarningsAsErrors=true
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "== Running CarryOn.Scenarios.ExampleMods ($Configuration) =="

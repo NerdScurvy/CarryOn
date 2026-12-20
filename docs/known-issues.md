@@ -24,18 +24,19 @@ If something here has no workaround and matters to you, please
 
 ---
 
-### 2. Carried block contents lost after a version upgrade
+### 2. Carried block contents lost after a version upgrade (fixed)
 
-**Affects:** Version upgrades between incompatible CarryOn / Vintage Story versions
-**Status:** Open, high priority
+**Affects:** Upgrades from 1.14.3 to 2.0 pre-releases
+**Status:** Fixed in 2.0.0-rc.1.
 **Symptoms:** A chest or container carried on your back appears empty after loading a save in a
 different game version.
 
-**Workaround (prevention):**
-- Before updating the game or the mod, place every carried block back down
-- Back up your save folder before any version change
-- If contents are already lost, check for world backups (`.bak` / `.vwdb` files) in your save
-  directory
+**What changed:** the loss was a pre-release issue caused by a change in where carried-block data
+is stored. 2.0.0-rc.1 reads that data correctly, so upgrading from 1.14.3 to 2.0.0-rc.1 keeps
+carried contents - no need to place every carried block down first.
+
+**If contents are already lost:** check for world backups (`.bak` / `.vwdb` files) in your save
+directory.
 
 ---
 

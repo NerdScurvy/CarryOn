@@ -5,13 +5,19 @@
 		<LangVersion>latest</LangVersion>
 		<Nullable>enable</Nullable>
 		<IsPackable>false</IsPackable>
+		<!-- run-versions.ps1 stages per-leg engine DLLs under TestResults\sweep-run.
+		     The SDK's default None glob reaches them, and ResolveAssemblyReference
+		     searches @(Content);@(None) before HintPath - so a 1.23 engine DLL left
+		     there wins over this project's VINTAGE_STORY HintPath when compiling
+		     against an older install. Keep the whole tree out of default items. -->
+		<DefaultItemExcludes>$(DefaultItemExcludes);TestResults\**</DefaultItemExcludes>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
 		<PackageReference Include="xunit" Version="2.9.*" />
-		<PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
-		<PackageReference Include="Pixnop.Atlas.XUnit" Version="0.13.1" />
+		<PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+		<PackageReference Include="Pixnop.Atlas.XUnit" Version="0.17.0-rc.2-wire1" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -32,6 +38,10 @@
 			<HintPath>$(VINTAGE_STORY)/Mods/VSSurvivalMod.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
+		<Reference Include="Newtonsoft.Json">
+			<HintPath>$(VINTAGE_STORY)/Lib/Newtonsoft.Json.dll</HintPath>
+			<Private>false</Private>
+		</Reference>            
 	</ItemGroup>
 
 	<ItemGroup>

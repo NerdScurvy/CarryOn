@@ -16,7 +16,7 @@ namespace CarryOn.Scenarios.ExampleMods
     /// <para>
     /// <b>Why the fixture already exists.</b> The review's precondition was "a mod
     /// whose dummy family lives outside the default domain". That is not hypothetical:
-    /// <c>CarryEntityDemo/assets/game/blocktypes/multiblock-carrydemo.json</c> already
+    /// <c>CarryOnTestFixtures/assets/game/blocktypes/multiblock-carrydemo.json</c> already
     /// registers a second <c>BlockMultiblock</c> whose <c>type</c> state is
     /// <c>carrydemo</c> rather than <c>monolithic</c>, staged by this suite for
     /// <c>WideMultiblockClaimScenarios</c>. So this needs no new fixture, and
@@ -62,7 +62,7 @@ namespace CarryOn.Scenarios.ExampleMods
     [Trait("summary", "Characterisation rows pinning an engine bug: the rotated block code is rebuilt from a hard-coded monolithic type segment, so a non-monolithic dummy family rotates into the vanilla family.")]
     public class MultiblockRotationCodeScenarios : CarryOnScenarioBase
     {
-        private const string ControllerCode = "carrieddemo:wide-multiblock-block";
+        private const string ControllerCode = "carrytest:wide-multiblock-block";
 
         /// <summary>The first dummy the controller writes: Offset = (1,0,0).</summary>
         private const string CarryDemoDummy = "game:multiblock-carrydemo-p1-0-0";

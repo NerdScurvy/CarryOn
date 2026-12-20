@@ -16,6 +16,10 @@ When a carried block cannot be placed (no valid surface, blocked, or permission 
 
 The default mode is `EntityOnFailedPlacement`.
 
+### Water and Unstable-Falling Blocks
+
+Blocks that carry the vanilla unstable-falling behavior — storage vessels, flowerpots, planters, and loot vessels — are never placed into liquid by a drop. When the placement search reaches water, including a submerged target such as a seabed plant, it keeps looking for the nearest solid support (the shore, pool rim, or a partial block). If no solid support is reachable, the drop falls back to a dropped block entity near the player.
+
 ### Gravity and Floor Finding
 
 When a block entity is spawned, it does not appear at a fixed position. CarryOn applies gravity — it searches downward from the drop position to find the nearest solid surface. The entity lands on top of the first solid block it finds. If the entity is above liquid, it floats partially submerged at the liquid surface.

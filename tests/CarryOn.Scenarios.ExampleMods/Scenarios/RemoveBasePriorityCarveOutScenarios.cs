@@ -36,18 +36,18 @@ namespace CarryOn.Scenarios.ExampleMods
         private const int SettleTicks = 60;         // ~2 s - past the 500 ms debounce + dispatch
         private const float SeedSpeed = 2.0f;
 
-        private const string ConditionalOnlyBlock = "carrieddemo:conditional-only-block";
-        private const string MulticarryBlock = "carrieddemo:multicarry-block";
+        private const string ConditionalOnlyBlock = "carrytest:conditional-only-block";
+        private const string MulticarryBlock = "carrytest:multicarry-block";
 
         /// <summary>All codes the class fixture's base filter matches.</summary>
         private static readonly string[] MatchedCodes =
         [
             ConditionalOnlyBlock,
             MulticarryBlock,
-            "carrieddemo:zeropriority-multicarry-block",
-            "carrieddemo:overlaybase-block",
-            "carrieddemo:lonesharedbase-block",
-            "carrieddemo:unconditionalbase-block"
+            "carrytest:zeropriority-multicarry-block",
+            "carrytest:overlaybase-block",
+            "carrytest:lonesharedbase-block",
+            "carrytest:unconditionalbase-block"
         ];
 
         private string ConfigPath => Path.Combine(GamePaths.DataPath, "ModConfig", ConfigFile);

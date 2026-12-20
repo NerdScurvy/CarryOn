@@ -45,19 +45,43 @@ Story install (e.g. `C:\VintageStory\1.22.6`); `VINTAGE_STORY_DATA` points at
 a data root whose `CarryOnDev\Mods\` contains exactly one `foodshelves*.zip`
 (the third-party dependency, staged by the project's `StageFoodShelves` build
 target as `foodshelves.zip` beside the test assembly); and the CarryOnLib,
-RackEmUp, BarrelRackDemo, and CarryEntityDemo checkouts are siblings of this
-repo. The script Release-builds all five mods (CarryOnLib, CarryOn, RackEmUp,
-BarrelRackDemo, CarryEntityDemo — warnings are errors) and then runs
+RackEmUp, BarrelRackDemo, CarryEntityDemo, and CarryOnTestFixtures checkouts
+are siblings of this
+repo. The script Release-builds all six mods (CarryOnLib, CarryOn, RackEmUp,
+BarrelRackDemo, CarryEntityDemo, CarryOnTestFixtures — warnings are errors) and
+then runs
 `dotnet test`.
 
 Staged mods (AssemblyInfo `AtlasMods`, resolved relative to the test
 assembly's output — this project is a sibling of `CarryOn.Scenarios`, so the
 `..` counts match the main suite's): `bin/CarryOn.zip` (5×`..`),
-`CarryOnLib/RackEmUp/BarrelRackDemo/CarryEntityDemo` zips (6×`..`), and
+`CarryOnLib/RackEmUp/BarrelRackDemo/CarryEntityDemo/CarryOnTestFixtures` zips
+(6×`..`), and
 `foodshelves.zip`. The plan's spec said four zips; BarrelRackDemo's real-world
-dependency on foodshelves, and CarryEntityDemo's entity-pickup fixture (added
-with `EntityCarryAttachScenarios`), make it six — the deviations are recorded
+dependency on foodshelves, CarryEntityDemo's entity-pickup fixture (added
+with `EntityCarryAttachScenarios`), and CarryOnTestFixtures (the scenario-suite
+fixture mod) make it seven — the deviations are recorded
 in the plans' status logs.
+
+### Stale engine assemblies after switching `VINTAGE_STORY`
+
+If a run fails with `AtlasSetupException: VintagestoryAPI.dll was already
+loaded ... and it differs from the VINTAGE_STORY install's copy`, the output
+directory holds engine DLLs copied from a **different** install than the one
+`VINTAGE_STORY` now points at (the assembly version in the message, e.g.
+`1.0.0.0` vs the install's `1.22.7.0`, identifies the older one). The engine
+references are `<Private>false</Private>` so the build never refreshes these
+files, and `dotnet clean` will not remove them either: Atlas stages the
+install's copy at boot, but the stale file can be loaded before staging runs.
+
+Fix: delete the stale engine artifacts from the affected output directory —
+`Vintagestory*.dll`, `Vintagestory*.pdb`, and any leftover
+`*.atlas-staging` (or simply delete `bin`) — then re-run. Atlas re-stages the
+correct install's copies at boot.
+
+```powershell
+Remove-Item "bin\Release\net10.0\Vintagestory*" -Recurse -Force
+```
 
 ## Behavior decisions encoded by the rows
 
@@ -116,7 +140,7 @@ in the plans' status logs.
    sign assertion is written against the engine's own pick.** A mod cannot add
    blocktypes to the vanilla `game:` domain, so the dummy family
    (`game:multiblock-carrydemo-p1-0-0` … `p3-0-0`) lives there in
-   CarryEntityDemo and the controller stays in `carrieddemo:`. Separately,
+   CarryOnTestFixtures and the controller stays in `carrytest:`. Separately,
    `VSSurvivalMod.BlockSign.OnPickBlock` rewrites a wall sign's code to
    `ground-north`/`wall-north` (pre-existing vanilla behavior, not a CarryOn
    defect), so it does not assert a placed block code: it asserts against
@@ -149,19 +173,24 @@ in the plans' status logs.
   example implementor and stays unpinned (see the main suite's README).
 - The client mirror is not assertable here: the Atlas harness boots a
   server only, so the client handlers (`OnCarryabilityStateSync`,
-  `SyncCarryabilityBehavior`) never run. Phase 3 landed the client-side fix as
-  code + reasoning: the sync now removes only what the client owns — its
-  earlier snapshot mirrors (by reference) plus the engine-loaded conditional
-  behaviors (by the same predicate the server's deferred strip uses) — never
-  type-wide, so an unconditional base survives client-side reconciliation too,
-  and a snapshot whose surviving behavior is unconditional mounts nothing (the
-  engine base already provides it; the client runs no resolver to collapse
-  duplicates). Residuals, by protocol design: the snapshot expresses only the
-  conditional per-kind state, so a config-**excluded** coexistence block's
-  unconditional base (removed server-side by the intentional type-wide
-  exclusion pass) can linger client-side until reconnect, and the skip-mount
-  assumes client/server assets match. The server-side coexistence pinned by
-  – (plus the green control rows) remains the assertable contract.
+  `SyncCarryabilityBehavior`) never run. The client-side fix therefore lands as
+  code + reasoning: an **entry-covered** kind — one the snapshot names a code and
+  kind for — is reconciled to the snapshot *exactly*. Every same-kind behavior,
+  conditional or unconditional, is removed, then exactly one mirror is mounted
+  from the entry's JSON (a `null` entry leaves the kind removed). This is the
+  type-wide sweep: the engine join payload is boot-era, so a mid-session
+  recondition that changes which shape survives (a conditional merge replaced by
+  an unconditional overlay, or the reverse) would otherwise leave the stale
+  engine copy mounted, and the client runs no resolver to collapse a duplicate.
+  A code that **left** the managed set stays predicate-scoped — its mirrors by
+  reference plus the engine conditionals by `IsConditionalBehavior` — so an
+  unconditional sibling the server may still hold is never deleted. Residual, by
+  protocol design: the snapshot is the only expressible surface, so a code absent
+  from it is left as found until reconnect. The server-side coexistence contract,
+  the green control rows, and the
+  `FlipBaseCondition_SurvivorKindTracksCondition` row (which pins the conditional
+  → unconditional survivor flip that drives the client reconcile) remain the
+  assertable contract.
 - The foodshelves staging depends on the dev data root's zip; a CI recipe
   (pinned foodshelves version) is a separate follow-up, same as the main
   suite's Linux `vs_server` CI gap.
@@ -171,7 +200,7 @@ in the plans' status logs.
   `game:multiblock-carrydemo-p1-0-0`: angle `0` returns the block's own code, while
   `90`/`180`/`270` return `game:multiblock-monolithic-*` because the engine rebuilds
   the path from a literal `"multiblock-monolithic"`, keeping only the domain. The pin
-  lives in this suite because `CarryEntityDemo`'s `multiblock-carrydemo` type is
+  lives in this suite because `CarryOnTestFixtures`' `multiblock-carrydemo` type is
   staged only here, and the main suite must not see it. **The rows assert a defect:**
   they are expected to fail once VS derives the type segment from the block's own
   code path, and that failure is the intended signal - do not loosen the assertion to
