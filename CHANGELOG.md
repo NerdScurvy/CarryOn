@@ -5,6 +5,17 @@ All notable changes to **Carry On** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Carried flowerpots and planters now render willow saplings from Vintage Story
+  1.23.** Added `planted-sapling-willow` transform groups to the `plants-small`
+  and `plants-large` templates along with willow variants for the carried sapling
+  item, using the vanilla 1.23 potted willow shapes with their seasonal and
+  climate tints. The willow variants are only in `allowedVariants`, so Vintage
+  Story 1.22 installs simply never resolve them and need no extra assets.
+
 ## [2.0.0-rc.2] - 2026-12-20
 
 A focused bug-fix release candidate on top of v2.0.0-rc.1. Requires Vintage Story

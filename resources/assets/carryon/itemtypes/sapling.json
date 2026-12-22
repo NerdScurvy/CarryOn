@@ -92,7 +92,9 @@
 	},
 	"shapeByType": {
 		"*-greenbambooshoots-small-trunk": {"base": "carryon:item/tree/greenbambooshoots-small-trunk"},
-		"*-brownbambooshoots-small-trunk": {"base": "carryon:item/tree/brownbambooshoots-small-trunk"}
+		"*-brownbambooshoots-small-trunk": {"base": "carryon:item/tree/brownbambooshoots-small-trunk"},
+		"*-willow-small-trunk": {"base": "game:block/plant/sapling/plaintree/willow"},
+		"*-willow-large-trunk": {"base": "game:block/plant/sapling/plaintree/potted/willow-large"}
 	},
 	"creativeinventory": {},
 	"attributes": {
