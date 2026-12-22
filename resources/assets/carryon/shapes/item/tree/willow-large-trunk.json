@@ -1,0 +1,107 @@
+{
+	"editor": {
+		"allAngles": false,
+		"entityTextureMode": false
+	},
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textureSizes": {
+		"leaves": [32,32],
+		"bark": [16,16],
+		"trunk": [16,16]
+	},
+	"textures": {
+		"leaves": "game:block/plant/leaves/large/willow_full1"
+	},
+	"elements": [
+		{
+			"name": "stem1",
+			"from": [ 4.0, 0.0, 8.0 ],
+			"to": [ 10.0, 18.0, 8.0 ],
+			"renderPass": 1,
+			"rotationOrigin": [ 8.0, 0.0, 8.0 ],
+			"shade": false, "gradientShade": true,
+			"climateColorMap": "climatePlantTint",
+			"seasonColorMap": "seasonalFoliage",
+			"faces": {
+				"south": { "texture": "#leaves", "uv": [ 26.0, 0.0, 32.0, 18.0 ], "rotation": 180 }
+			},
+			"children": [
+				{
+					"name": "Tip",
+					"from": [ 1.0, 18.0, 0.0 ],
+					"to": [ 6.0, 23.0, 0.0 ],
+					"renderPass": 1,
+					"rotationOrigin": [ 1.0, 18.0, 0.0 ],
+					"shade": false, "gradientShade": true,
+					"climateColorMap": "climatePlantTint",
+					"seasonColorMap": "seasonalFoliage",
+					"faces": {
+						"south": { "texture": "#leaves", "uv": [ 26.5, 27.0, 31.5, 32.0 ], "rotation": 180 }
+					}
+				},
+				{
+					"name": "stem2",
+					"from": [ 4.0, 0.0, -3.0 ],
+					"to": [ 4.0, 16.0, 2.0 ],
+					"renderPass": 1,
+					"rotationOrigin": [ 4.0, 0.0, 0.0 ],
+					"rotationX": 28.0,
+					"rotationY": 44.0,
+					"shade": false, "gradientShade": true,
+					"climateColorMap": "climatePlantTint",
+					"seasonColorMap": "seasonalFoliage",
+					"faces": {
+						"west": { "texture": "#leaves", "uv": [ 11.5, 13.0, 16.5, 29.0 ], "rotation": 180 }
+					}
+				},
+				{
+					"name": "stem3",
+					"from": [ 3.0, 0.0, -3.0 ],
+					"to": [ 3.0, 18.0, 2.0 ],
+					"renderPass": 1,
+					"rotationOrigin": [ 3.0, 0.0, 0.0 ],
+					"rotationX": -19.0,
+					"rotationY": 25.0,
+					"shade": false, "gradientShade": true,
+					"climateColorMap": "climatePlantTint",
+					"seasonColorMap": "seasonalFoliage",
+					"faces": {
+						"west": { "texture": "#leaves", "uv": [ 6.0, 12.5, 11.0, 30.5 ], "rotation": 180 }
+					}
+				},
+				{
+					"name": "stem4",
+					"from": [ 3.5, 0.0, 0.0 ],
+					"to": [ 8.5, 18.0, 0.0 ],
+					"renderPass": 1,
+					"rotationOrigin": [ 4.5, 0.0, 0.0 ],
+					"rotationX": -15.0,
+					"rotationY": 20.0,
+					"rotationZ": 35.0,
+					"shade": false, "gradientShade": true,
+					"climateColorMap": "climatePlantTint",
+					"seasonColorMap": "seasonalFoliage",
+					"faces": {
+						"south": { "texture": "#leaves", "uv": [ 0.5, 10.0, 5.5, 28.0 ], "rotation": 180 }
+					}
+				},
+				{
+					"name": "stem5",
+					"from": [ 2.5, 0.0, 0.0 ],
+					"to": [ 7.5, 12.0, 0.0 ],
+					"renderPass": 1,
+					"rotationOrigin": [ 4.5, 0.0, 0.0 ],
+					"rotationX": 15.0,
+					"rotationY": 27.0,
+					"rotationZ": -20.0,
+					"shade": false, "gradientShade": true,
+					"climateColorMap": "climatePlantTint",
+					"seasonColorMap": "seasonalFoliage",
+					"faces": {
+						"south": { "texture": "#leaves", "uv": [ 16.5, 19.0, 21.5, 31.0 ], "rotation": 180 }
+					}
+				}
+			]
+		}
+	]}

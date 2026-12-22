@@ -83,7 +83,9 @@
 		"sapling-walnut-large-leaves",
 		"sapling-walnut-large-trunk",
 		"sapling-walnut-small-leaves",
-		"sapling-walnut-small-trunk"
+		"sapling-walnut-small-trunk",
+		"sapling-willow-large-trunk",
+		"sapling-willow-small-trunk"
 	],
 	"shape": {
 		"base": "carryon:item/tree/{wood}-{size}-{part}"
