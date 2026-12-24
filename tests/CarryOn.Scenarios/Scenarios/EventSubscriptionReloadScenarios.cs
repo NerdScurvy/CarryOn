@@ -8,6 +8,7 @@ using CarryOn.API.Common.Models;
 using CarryOn.API.Event.Data;
 using CarryOn.Common.Models;
 using CarryOn.Server.Models;
+using CarryOn.Utility;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
@@ -52,6 +53,25 @@ namespace CarryOn.Scenarios
         private string ConfigPath => Path.Combine(GamePaths.DataPath, "ModConfig", ConfigFile);
 
         private void WriteConfig(string json) => File.WriteAllText(ConfigPath, json);
+
+        /// <summary>
+        /// Points GamePaths.DataPath at a path containing a ".." segment that still resolves
+        /// back to the same real directory. Reproduces the VS 1.23 APIBase path-guard failure
+        /// condition (a relative --dataPath such as "../data") without writing outside the
+        /// test's data directory.
+        /// </summary>
+        private static IDisposable WithDotDotDataPath()
+        {
+            var original = GamePaths.DataPath;
+            var trimmed = original.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            GamePaths.DataPath = Path.Combine(original, "..", Path.GetFileName(trimmed));
+            return new RestoreDataPath(original);
+        }
+
+        private sealed class RestoreDataPath(string original) : IDisposable
+        {
+            public void Dispose() => GamePaths.DataPath = original;
+        }
 
         private static string TrackingConfig(bool trackDroppedBlocks) => $$"""
             {
@@ -148,6 +168,89 @@ namespace CarryOn.Scenarios
             finally
             {
                 DroppedBlockInfo.Remove(secondDropPos, World.Api);
+            }
+        }
+
+        [Trait("summary", "Triggering BlockRemoved with dropped-block tracking off and a data path containing '..' raises no handler error.")]
+        [Trait("pins", "OnCarryableBlockRemoved must check TrackDroppedBlocks before doing path or disk work, so tracking-off pickups cannot hit the VS 1.23 GetOrCreateDataPath '..' guard.")]
+        [Trait("role", "regression")]
+        [Trait("redfirst", "true")]
+        [Trait("evidence", "On 1.23 with the unguarded handler, TriggerBlockRemoved with '..' in GamePaths.DataPath fired OnEventHandlerError with ArgumentException (Parameter 'folderName').")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task DroppedBlockRemoved_TrackingOffWithDotDotDataPath_NoHandlerError()
+        {
+            Assert.False(Mod.Config.CarryOptions.TrackDroppedBlocks);
+            var existing = Carry.CarryEvents.OnEventHandlerError;
+            var errors = new List<Exception>();
+            Carry.CarryEvents.OnEventHandlerError = errors.Add;
+            try
+            {
+                using (WithDotDotDataPath())
+                {
+                    Carry.CarryEvents.TriggerBlockRemoved(World.Spawn.Offset(2, 1, 2));
+                }
+            }
+            finally
+            {
+                Carry.CarryEvents.OnEventHandlerError = existing;
+            }
+
+            Assert.Empty(errors);
+            await Task.CompletedTask;
+        }
+
+        [Trait("summary", "GameDataPaths config load/save round-trips when the game data path contains '..', where VS 1.23's engine helpers throw.")]
+        [Trait("pins", "CarryOn's config load and writeback must resolve ModConfig paths via Path.GetFullPath so a relative --dataPath with '..' works on 1.23.")]
+        [Trait("role", "regression")]
+        [Trait("redfirst", "true")]
+        [Trait("evidence", "On 1.23 with api.LoadModConfig/StoreModConfig, LoadModConfig threw ArgumentException (Parameter 'fileName') under a '..' data path (ModConfig.Load startup error).")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task GameDataPaths_ConfigRoundTrip_WithDotDotDataPath()
+        {
+            const string testFile = "CarryOnRelativePathScenario.json";
+            var path = Path.Combine(GamePaths.DataPath, "ModConfig", testFile);
+            try
+            {
+                using (WithDotDotDataPath())
+                {
+#if VS_GE_1_23
+                    Assert.Throws<ArgumentException>(() =>
+                        World.Api.LoadModConfig<CarryOnConfig>(testFile));
+#endif
+                    var expected = new CarryOnConfig(CurrentConfigVersion);
+                    expected.CarryOptions.TrackDroppedBlocks = true;
+                    GameDataPaths.StoreModConfig(expected, testFile);
+
+                    var loaded = GameDataPaths.LoadModConfig<CarryOnConfig>(testFile);
+                    Assert.NotNull(loaded);
+                    Assert.True(loaded!.CarryOptions.TrackDroppedBlocks);
+                    Assert.DoesNotContain("..", GameDataPaths.ResolveModConfig(testFile));
+                }
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+            await Task.CompletedTask;
+        }
+
+        [Trait("summary", "Dropped-block tracking create/get/remove round-trips when the game data path contains '..'.")]
+        [Trait("pins", "ModData path resolution must normalize '..' segments so tracking-on dropped-block records work under VS 1.23 with a relative --dataPath.")]
+        [Trait("role", "regression")]
+        [Trait("redfirst", "true")]
+        [Trait("evidence", "On 1.23 with api.GetOrCreateDataPath, DroppedBlockInfo.GetFileLocation threw ArgumentException (Parameter 'folderName') under a '..' data path.")]
+        [AtlasScenario(RollbackWorld = true)]
+        public async Task DroppedBlockInfo_TrackingRoundTrip_WithDotDotDataPath()
+        {
+            var player = await JoinPlayer("Tester");
+            var pos = World.Spawn.Offset(2, 1, 4);
+            using (WithDotDotDataPath())
+            {
+                Assert.Null(DroppedBlockInfo.Get(pos, player.Player));
+                DroppedBlockInfo.Create(pos, player.Player, null);
+                Assert.NotNull(DroppedBlockInfo.Get(pos, player.Player));
+                DroppedBlockInfo.Remove(pos, player.Player);
+                Assert.Null(DroppedBlockInfo.Get(pos, player.Player));
             }
         }
     }
