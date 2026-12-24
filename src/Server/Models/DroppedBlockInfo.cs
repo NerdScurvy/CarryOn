@@ -26,7 +26,7 @@ namespace CarryOn.Server.Models
         private static string GetFileLocation(BlockPos pos, ICoreAPI api)
         {
             var localPath = Path.Combine("ModData", api.World.SavegameIdentifier, ModId);
-            var path = ModDataPaths.Resolve(localPath);
+            var path = GameDataPaths.Resolve(localPath);
             return Path.Combine(path, $"dropped-{pos.X}.{pos.Y}.{pos.Z}");
         }
         public static DroppedBlockInfo? Get(BlockPos pos, IPlayer player)

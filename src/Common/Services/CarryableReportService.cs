@@ -213,7 +213,7 @@ namespace CarryOn.Common.Services
         {
             try
             {
-                var reportDir = ModDataPaths.GetOrCreate(Path.Combine("ModData", ModId, "reports"));
+                var reportDir = GameDataPaths.GetOrCreate(Path.Combine("ModData", ModId, "reports"));
                 var isHtml = format == ReportFileFormat.Html;
                 var extension = isHtml ? "html" : "md";
 

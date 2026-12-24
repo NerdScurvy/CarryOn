@@ -196,7 +196,7 @@ namespace CarryOn.Client.Handlers.PackAdjustment
 
         private string WriteToFile(string json, string group, string blockCode)
         {
-            var modDataDir = ModDataPaths.GetOrCreate(PackAdjustmentPath);
+            var modDataDir = GameDataPaths.GetOrCreate(PackAdjustmentPath);
             string timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
             string sanitizedBlock = blockCode.Replace(':', '+');
             string filename = $"{timestamp}-{sanitizedBlock}-{group}.json";

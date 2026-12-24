@@ -24,13 +24,14 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   a relative `--dataPath` on Vintage Story 1.23 that call threw
   `[Server Error]` on every pickup. The handler now returns immediately when
   tracking is disabled, skipping all path and disk work.
-- **ModData path resolution works on Vintage Story 1.23 with relative
-  `--dataPath` values.** VS 1.23's `GetOrCreateDataPath` rejects any `..` in the
-  full joined path, including `..` segments in `GamePaths.DataPath`. Carry On
-  now resolves its `ModData` paths with
-  `Path.GetFullPath(Path.Combine(GamePaths.DataPath, ...))` for dropped-block
-  records, pack-adjustment logs, and carryable reports, so those features no
-  longer throw on 1.23 and remain compatible with 1.22.
+- **Config and ModData path resolution works on Vintage Story 1.23 with relative
+  `--dataPath` values.** VS 1.23's `GetOrCreateDataPath`, `LoadModConfig`, and
+  `StoreModConfig` reject any `..` in the full joined path, including `..`
+  segments in a relative `--dataPath` such as `../data`. Carry On now resolves
+  its `ModConfig` and `ModData` paths with `Path.GetFullPath(...)` against
+  `GamePaths.DataPath` / `GamePaths.ModConfig` for config load/save,
+  dropped-block records, pack-adjustment logs, and carryable reports, so none of
+  those throw on 1.23 while remaining compatible with 1.22.
 
 ## [2.0.0-rc.2] - 2026-12-20
 

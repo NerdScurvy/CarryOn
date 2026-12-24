@@ -7,7 +7,7 @@ namespace CarryOn.Client.Models
 {
     /// <summary>
     /// Client-side config that persists only client preferences such as HUD anchor placements.
-    /// Stored using the Vintage Story mod config helpers (LoadModConfig / StoreModConfig) in the client-side modconfig folder.
+    /// Stored in the Vintage Story ModConfig folder via GameDataPaths (same JSON format as the engine's mod config helpers).
     /// </summary>
     public class CarryOnClientConfig
     {
