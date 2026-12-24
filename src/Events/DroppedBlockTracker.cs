@@ -108,6 +108,9 @@ namespace CarryOn.Events
         /// <param name="e"></param>
         public void OnCarryableBlockRemoved(object? sender, BlockRemovedEventArgs e)
         {
+            if (configProvider.Config.CarryOptions?.TrackDroppedBlocks != true)
+                return;
+
             ArgumentNullException.ThrowIfNull(e);
             var manager = carryManager;
             if (manager?.Api?.Side == EnumAppSide.Server && e.Position != null)

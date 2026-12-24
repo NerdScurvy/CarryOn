@@ -16,6 +16,22 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   climate tints. The willow variants are only in `allowedVariants`, so Vintage
   Story 1.22 installs simply never resolve them and need no extra assets.
 
+### Fixed
+
+- **Block pickup no longer logs a server error when dropped-block tracking is
+  off.** `OnCarryableBlockRemoved` was missing its `TrackDroppedBlocks` config
+  guard, so it still looked up a dropped-block file on every block removal. With
+  a relative `--dataPath` on Vintage Story 1.23 that call threw
+  `[Server Error]` on every pickup. The handler now returns immediately when
+  tracking is disabled, skipping all path and disk work.
+- **ModData path resolution works on Vintage Story 1.23 with relative
+  `--dataPath` values.** VS 1.23's `GetOrCreateDataPath` rejects any `..` in the
+  full joined path, including `..` segments in `GamePaths.DataPath`. Carry On
+  now resolves its `ModData` paths with
+  `Path.GetFullPath(Path.Combine(GamePaths.DataPath, ...))` for dropped-block
+  records, pack-adjustment logs, and carryable reports, so those features no
+  longer throw on 1.23 and remain compatible with 1.22.
+
 ## [2.0.0-rc.2] - 2026-12-20
 
 A focused bug-fix release candidate on top of v2.0.0-rc.1. Requires Vintage Story

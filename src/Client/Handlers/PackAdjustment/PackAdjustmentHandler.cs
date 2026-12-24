@@ -59,7 +59,7 @@ namespace CarryOn.Client.Handlers.PackAdjustment
         public void InitClient()
         {
             editor = new PackAdjustmentEditor(api, state);
-            logger = new PackAdjustmentLogger(api, state);
+            logger = new PackAdjustmentLogger(state);
             RegisterKeybinds();
             RegisterChatCommands();
         }

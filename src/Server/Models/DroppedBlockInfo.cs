@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using CarryOn.Utility;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
@@ -25,7 +26,7 @@ namespace CarryOn.Server.Models
         private static string GetFileLocation(BlockPos pos, ICoreAPI api)
         {
             var localPath = Path.Combine("ModData", api.World.SavegameIdentifier, ModId);
-            var path = api.GetOrCreateDataPath(localPath);
+            var path = ModDataPaths.Resolve(localPath);
             return Path.Combine(path, $"dropped-{pos.X}.{pos.Y}.{pos.Z}");
         }
         public static DroppedBlockInfo? Get(BlockPos pos, IPlayer player)
@@ -90,6 +91,7 @@ namespace CarryOn.Server.Models
             {
                 try
                 {
+                    Directory.CreateDirectory(Path.GetDirectoryName(fileLocation)!);
                     var content = JsonUtil.ToString(droppedBlockInfo);
                     File.WriteAllText(fileLocation, content);
                     api.World.Logger.Debug($"Created file '{fileLocation}'");
