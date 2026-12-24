@@ -17,9 +17,11 @@ param(
 #     interpolated), raw string literals (""" runs, incl. $/$$ prefixes) and
 #     char literals, so braces/brackets in prose and JSON templates cannot
 #     corrupt the brace-depth tracking
-#   - track brace depth per file to scope a class body; attributes seen before
-#     a class declaration attach to that class ([AtlasDataFiles] fixtures),
-#     attributes inside a class attach to the next method
+#   - track brace depth per file to scope a class body (the opening '{' may sit
+#     on a later line than the declaration); attributes seen before a class
+#     declaration attach to that class ([AtlasDataFiles] fixtures), attributes
+#     inside a class attach to the next method, including when an attribute
+#     shares a line with the method signature. First [Trait] declaration wins.
 #   - a row is a public method carrying [AtlasScenario], [Fact] or [Theory]
 #     ([Theory] counts one row per [InlineData], minimum 1)
 #   - known limitation: attributes with arguments spanning multiple lines are
@@ -196,6 +198,7 @@ function Get-SuiteInventory {
         $state = @{ InBlock = $false; InString = $false; Verbatim = $false; InRaw = 0 }
         $current = $null
         $declDepth = -1
+        $classOpened = $false
         $depth = 0
         $pending = New-Object System.Collections.ArrayList
 
@@ -217,7 +220,11 @@ function Get-SuiteInventory {
                 foreach ($pa in $pendingClassAttrs) {
                     if ($pa.Name -eq $TraitAttr) {
                         $t = Parse-TraitArgs -RawArgs $pa.RawArgs
-                        if ($null -ne $t) { $cls.Traits[$t.Key] = $t.Value }
+                        # First declaration wins: a few classes carry a stray duplicate
+                        # [Trait("area", "VanillaWire")] after their real area trait.
+                        if ($null -ne $t -and -not $cls.Traits.ContainsKey($t.Key)) {
+                            $cls.Traits[$t.Key] = $t.Value
+                        }
                     }
                     if ($pa.Name -eq $DataFilesAttr) {
                         # Drop named-argument values (TargetPath = "ModConfig"),
@@ -234,6 +241,10 @@ function Get-SuiteInventory {
                 $classes.Add($cls)
                 $current = $cls
                 $declDepth = $depth
+                # The class body may open on a later line (blank lines between the
+                # declaration and its '{' are common), so don't scope out the class
+                # until its opening brace has actually been consumed.
+                $classOpened = $false
                 $justDeclared = $true
                 $pending.Clear()
                 $pendingClassAttrs.Clear()
@@ -261,7 +272,10 @@ function Get-SuiteInventory {
             }
 
             if ($null -ne $current -and $code -notmatch $ReNonMember) {
-                $mm = [regex]::Match($code, $ReMethod)
+                # An attribute may share a physical line with the method signature;
+                # strip leading attributes before matching the anchored declaration.
+                $methodCode = $code -replace '^\s*(?:\[[^\]]*\]\s*)+', ''
+                $mm = [regex]::Match($methodCode, $ReMethod)
                 if ($mm.Success) {
                     $mn = $mm.Groups[1].Value
                     $isA = $false; $isF = $false; $isT = $false; $inlineRows = 0
@@ -290,8 +304,10 @@ function Get-SuiteInventory {
             }
 
             $depth += $openCount - $closeCount
-            if ($null -ne $current -and -not $justDeclared -and $depth -le $declDepth) {
+            if ($null -ne $current -and $openCount -gt 0) { $classOpened = $true }
+            if ($null -ne $current -and $classOpened -and -not $justDeclared -and $depth -le $declDepth) {
                 $current = $null
+                $classOpened = $false
                 $pending.Clear()
             }
         }

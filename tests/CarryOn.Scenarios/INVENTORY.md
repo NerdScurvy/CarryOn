@@ -874,17 +874,14 @@ Fixture: fixtures/EventSubscriptionReloadConfig
   Enabling dropped-block tracking via a live config reload records the next block dropped, not just the in-memory flag.
   pins: A handler that subscribes from a config flag at boot responds to a later reload that enables the flag.
   evidence: Failed on the unfixed head, where the tracker only subscribed at boot and the post-reload drop left no dropped-block record.
-
 - ``DroppedBlockRemoved_TrackingOffWithDotDotDataPath_NoHandlerError`` — [regression, red-first]
   Triggering BlockRemoved with dropped-block tracking off and a data path containing '..' raises no handler error.
   pins: OnCarryableBlockRemoved must check TrackDroppedBlocks before doing path or disk work, so tracking-off pickups cannot hit the VS 1.23 GetOrCreateDataPath '..' guard.
   evidence: On 1.23 with the unguarded handler, TriggerBlockRemoved with '..' in GamePaths.DataPath fired OnEventHandlerError with ArgumentException (Parameter 'folderName').
-
 - ``GameDataPaths_ConfigRoundTrip_WithDotDotDataPath`` — [regression, red-first]
   GameDataPaths config load/save round-trips when the game data path contains '..', where VS 1.23's engine helpers throw.
   pins: CarryOn's config load and writeback must resolve ModConfig paths via Path.GetFullPath so a relative --dataPath with '..' works on 1.23.
   evidence: On 1.23 with api.LoadModConfig/StoreModConfig, LoadModConfig threw ArgumentException (Parameter 'fileName') under a '..' data path (ModConfig.Load startup error).
-
 - ``DroppedBlockInfo_TrackingRoundTrip_WithDotDotDataPath`` — [regression, red-first]
   Dropped-block tracking create/get/remove round-trips when the game data path contains '..'.
   pins: ModData path resolution must normalize '..' segments so tracking-on dropped-block records work under VS 1.23 with a relative --dataPath.
@@ -1344,8 +1341,8 @@ Fixture: -
 - ``SendError_ServerLocalePlayer_ToastTextUnchanged`` — [control]
   A player on the server's own locale reads exactly what they read before the fix, pinning the non-regression half.
   pins: Per-player resolution does not change behavior when the player's locale matches the server's.
-- ``SendError_GermanPlayer_UntranslatedKeyStillFallsBackToEnglish`` — [control]
-  A German player whose locale lacks the key still reads English rather than the raw key text, after a premise that the key is untranslated.
+- ``SendError_UnsupportedLanguagePlayer_UntranslatedKeyStillFallsBackToEnglish`` — [control]
+  A player whose locale is unsupported still reads English rather than the raw key text, after a premise that the key is untranslated for that locale.
   pins: Per-player resolution never turns an untranslated key into literal key text on screen.
 
 ### ReconditionOnChangeScenarios - Recondition, Atlas, 11 row(s)
