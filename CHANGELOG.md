@@ -5,6 +5,49 @@ All notable changes to **Carry On** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-28
+
+Stable release of the 2.0 line. Requires Vintage Story 1.22.0 or newer and
+[CarryOnLib](https://mods.vintagestory.at/carryonlib) 1.0.0 (update CarryOnLib
+alongside Carry On). Back up your world and your `CarryOnConfig.json` before
+updating, especially if you are upgrading from 1.x. Vintage Story 1.23
+pre-releases have preliminary compatibility support only; use them with caution
+while 1.23 is still in pre-release.
+
+### Added
+
+- **Carried flowerpots and planters now render willow saplings from Vintage Story
+  1.23.** Added `planted-sapling-willow` transform groups to the `plants-small`
+  and `plants-large` templates along with willow variants for the carried sapling
+  item, using the vanilla 1.23 potted willow shapes with their seasonal and
+  climate tints. The willow variants are only in `allowedVariants`, so Vintage
+  Story 1.22 installs simply never resolve them and need no extra assets.
+- **Updated mod icon and README title image.**
+
+### Fixed
+
+- **Block pickup no longer logs a server error when dropped-block tracking is
+  off.** `OnCarryableBlockRemoved` was missing its `TrackDroppedBlocks` config
+  guard, so it still looked up a dropped-block file on every block removal. With
+  a relative `--dataPath` on Vintage Story 1.23 that call threw
+  `[Server Error]` on every pickup. The handler now returns immediately when
+  tracking is disabled, skipping all path and disk work.
+- **Config and ModData path resolution works on Vintage Story 1.23 with relative
+  `--dataPath` values.** VS 1.23's `GetOrCreateDataPath`, `LoadModConfig`, and
+  `StoreModConfig` reject any `..` in the full joined path, including `..`
+  segments in a relative `--dataPath` such as `../data`. Carry On now resolves
+  its `ModConfig` and `ModData` paths with `Path.GetFullPath(...)` against
+  `GamePaths.DataPath` / `GamePaths.ModConfig` for config load/save,
+  dropped-block records, pack-adjustment logs, and carryable reports, so none of
+  those throw on 1.23 while remaining compatible with 1.22.
+
+### Internal
+
+- Test-only (not shipped with the mod): added regression scenarios for the
+  tracking-off block-removal guard and for config / dropped-block path round-trips
+  under a `--dataPath` containing `..`, and fixed the test inventory generator's
+  class-scope and inline-attribute parsing.
+
 ## [2.0.0-rc.2] - 2026-12-20
 
 A focused bug-fix release candidate on top of v2.0.0-rc.1. Requires Vintage Story

@@ -268,6 +268,21 @@
 				}
 			]
 		},
+		"planted-sapling-willow": {
+			"extends": "planted-sapling",
+			"overrides": [
+				{
+					"id": "plant1",
+					"item": "carryon:sapling-willow-small-trunk",
+					"seasonalTintMap": "seasonalFoliage",
+					"climateTintMap": "climatePlantTint"
+				},
+				{
+					"id": "plant2",
+					"enabled": false
+				}
+			]
+		},
 		"planted-sapling-brownbamboo": {
 			"extends": "planted-sapling",
 			"overrides": [

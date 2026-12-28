@@ -4,13 +4,13 @@ using System.IO;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using CarryOn.Common.Models;
-using Vintagestory.API.Client;
+using CarryOn.Utility;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
 namespace CarryOn.Client.Handlers.PackAdjustment
 {
-    internal sealed class PackAdjustmentLogger(ICoreClientAPI api, PackAdjustmentState state)
+    internal sealed class PackAdjustmentLogger(PackAdjustmentState state)
     {
 
         public void LogCurrentValues()
@@ -196,7 +196,7 @@ namespace CarryOn.Client.Handlers.PackAdjustment
 
         private string WriteToFile(string json, string group, string blockCode)
         {
-            var modDataDir = api.GetOrCreateDataPath(PackAdjustmentPath);
+            var modDataDir = GameDataPaths.GetOrCreate(PackAdjustmentPath);
             string timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
             string sanitizedBlock = blockCode.Replace(':', '+');
             string filename = $"{timestamp}-{sanitizedBlock}-{group}.json";

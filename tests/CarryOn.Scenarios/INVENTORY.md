@@ -3,12 +3,12 @@
 
 ## Totals
 
-363 tests across 79 classes: 71 Atlas-boot classes, 8 plain test classes.
+366 tests across 79 classes: 71 Atlas-boot classes, 8 plain test classes.
 23 non-test classes (abstract bases / harness helpers) are not counted.
 
 ## Annotation coverage
 
-Rows: 361/361 with `summary`, 361/361 with `pins`, 361/361 with `role`.
+Rows: 364/364 with `summary`, 364/364 with `pins`, 364/364 with `role`.
 Classes: 79/79 with `area`, 79/79 with `summary`.
 
 ## Class list
@@ -51,7 +51,7 @@ Classes: 79/79 with `area`, 79/79 with `summary`.
 | DroppedCarriedBlockPickupScenarios | Drop | 8 | Atlas | Dropped carried-block entities staged as real spawns through the entity pickup handler assert the shipped owner-first pickup policy with its grace window, the present-but-unreadable tree gate, and the entity reach gate, with deliberate creative bypass halves pinning each opt-in. | - |
 | DroppedTrunkHoleScenarios | Drop | 4 | Atlas | A carried trunk dropped while standing in one end of a dug 1x2 hole fills exactly those two cells, oriented along the hole's axis, without replacing any surrounding block. | fixtures/TrunkConfig |
 | EnclosedRoomDropScenarios | Drop | 3 | Atlas | Dropped carried blocks inside a sealed 2x2x2 room: EntityAlways spawns an entity on the room floor while EntityOnFailedPlacement and Items both place the chest into the player's own feet cell, all fully contained in the room. | - |
-| EventSubscriptionReloadScenarios | Config reload | 1 | Atlas | A config flag enabled by a live reload must take effect for handlers that subscribe from the flag, not only for the in-memory config value: a block dropped after enabling dropped-block tracking is recorded. | fixtures/EventSubscriptionReloadConfig |
+| EventSubscriptionReloadScenarios | Config reload | 4 | Atlas | A config flag enabled by a live reload must take effect for handlers that subscribe from the flag, not only for the in-memory config value: a block dropped after enabling dropped-block tracking is recorded. | fixtures/EventSubscriptionReloadConfig |
 | GravityDropScenarios | Drop | 11 | Atlas | Dropped carried blocks under gravity: tall drops over flat ground, drops over and submerged in a still-water pool, and drops over partial-height path and slab surfaces, asserting where block placements and EntityAlways spawns land. | - |
 | GroundStorageBagFlows | Pickup/Place-down | 10 | Atlas | Ground-storage bag flows: picking wearable and held-only bags out of storage slots into Hands, empty-slot and full-backpack rejections, stowing into the vanilla backpack, and the place-down matrix for existing piles and new wall-attached storage. | - |
 | HandlerPathInteractDoorOffScenarios | Handler path | 1 | Atlas | Seeded Interactables.Door=false: the gate's carryableinteract behavior is removed by config-gated patch removal and not re-added by the automapper, so the interact handler leaves the gate closed. | fixtures/DoorOffConfig |
@@ -866,7 +866,7 @@ Fixture: -
   Items mode inside the sealed room still attempts placement first and places the chest into the player's feet cell with zero items.
   pins: Items mode is not always-items.
 
-### EventSubscriptionReloadScenarios - Config reload, Atlas, 1 row(s)
+### EventSubscriptionReloadScenarios - Config reload, Atlas, 4 row(s)
 
 Fixture: fixtures/EventSubscriptionReloadConfig
 
@@ -874,6 +874,18 @@ Fixture: fixtures/EventSubscriptionReloadConfig
   Enabling dropped-block tracking via a live config reload records the next block dropped, not just the in-memory flag.
   pins: A handler that subscribes from a config flag at boot responds to a later reload that enables the flag.
   evidence: Failed on the unfixed head, where the tracker only subscribed at boot and the post-reload drop left no dropped-block record.
+- ``DroppedBlockRemoved_TrackingOffWithDotDotDataPath_NoHandlerError`` — [regression, red-first]
+  Triggering BlockRemoved with dropped-block tracking off and a data path containing '..' raises no handler error.
+  pins: OnCarryableBlockRemoved must check TrackDroppedBlocks before doing path or disk work, so tracking-off pickups cannot hit the VS 1.23 GetOrCreateDataPath '..' guard.
+  evidence: On 1.23 with the unguarded handler, TriggerBlockRemoved with '..' in GamePaths.DataPath fired OnEventHandlerError with ArgumentException (Parameter 'folderName').
+- ``GameDataPaths_ConfigRoundTrip_WithDotDotDataPath`` — [regression, red-first]
+  GameDataPaths config load/save round-trips when the game data path contains '..', where VS 1.23's engine helpers throw.
+  pins: CarryOn's config load and writeback must resolve ModConfig paths via Path.GetFullPath so a relative --dataPath with '..' works on 1.23.
+  evidence: On 1.23 with api.LoadModConfig/StoreModConfig, LoadModConfig threw ArgumentException (Parameter 'fileName') under a '..' data path (ModConfig.Load startup error).
+- ``DroppedBlockInfo_TrackingRoundTrip_WithDotDotDataPath`` — [regression, red-first]
+  Dropped-block tracking create/get/remove round-trips when the game data path contains '..'.
+  pins: ModData path resolution must normalize '..' segments so tracking-on dropped-block records work under VS 1.23 with a relative --dataPath.
+  evidence: On 1.23 with api.GetOrCreateDataPath, DroppedBlockInfo.GetFileLocation threw ArgumentException (Parameter 'folderName') under a '..' data path.
 
 ### GravityDropScenarios - Drop, Atlas, 11 row(s)
 
@@ -1329,8 +1341,8 @@ Fixture: -
 - ``SendError_ServerLocalePlayer_ToastTextUnchanged`` — [control]
   A player on the server's own locale reads exactly what they read before the fix, pinning the non-regression half.
   pins: Per-player resolution does not change behavior when the player's locale matches the server's.
-- ``SendError_GermanPlayer_UntranslatedKeyStillFallsBackToEnglish`` — [control]
-  A German player whose locale lacks the key still reads English rather than the raw key text, after a premise that the key is untranslated.
+- ``SendError_UnsupportedLanguagePlayer_UntranslatedKeyStillFallsBackToEnglish`` — [control]
+  A player whose locale is unsupported still reads English rather than the raw key text, after a premise that the key is untranslated for that locale.
   pins: Per-player resolution never turns an untranslated key into literal key text on screen.
 
 ### ReconditionOnChangeScenarios - Recondition, Atlas, 11 row(s)

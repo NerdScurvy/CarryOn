@@ -1,5 +1,6 @@
 using System;
 using CarryOn.Client.Models;
+using CarryOn.Utility;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 
@@ -18,7 +19,7 @@ namespace CarryOn.Client.Logic
 
             try
             {
-                var loaded = api.LoadModConfig<CarryOnClientConfig>(ConfigFileName);
+                var loaded = GameDataPaths.LoadModConfig<CarryOnClientConfig>(ConfigFileName);
                 if (loaded == null)
                 {
                     loaded = new CarryOnClientConfig(CurrentVersion);
@@ -42,7 +43,7 @@ namespace CarryOn.Client.Logic
 
             try
             {
-                api.StoreModConfig(Config, ConfigFileName);
+                GameDataPaths.StoreModConfig(Config, ConfigFileName);
             }
             catch (Exception ex)
             {

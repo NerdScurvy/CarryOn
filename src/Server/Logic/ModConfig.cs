@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CarryOn.Common.Models;
+using CarryOn.Utility;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using static CarryOn.Common.Models.CarryCodes;
@@ -17,7 +18,7 @@ namespace CarryOn.Server.Logic
             CarryOnConfig config;
             try
             {
-                var loadedConfig = coreApi.LoadModConfig<CarryOnConfig>(ConfigFile);
+                var loadedConfig = GameDataPaths.LoadModConfig<CarryOnConfig>(ConfigFile);
                 if (loadedConfig != null)
                 {
                     loadedConfig.UpgradeVersion();
@@ -28,7 +29,7 @@ namespace CarryOn.Server.Logic
                     config = new CarryOnConfig(CurrentConfigVersion);
                 }
 
-                coreApi.StoreModConfig(config, ConfigFile);
+                GameDataPaths.StoreModConfig(config, ConfigFile);
             }
             catch (Exception ex)
             {

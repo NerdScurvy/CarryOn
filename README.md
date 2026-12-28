@@ -8,7 +8,7 @@ Originally developed by copygirl, it was inspired by copygirl's Minecraft mod [*
 
 The mod is now maintained by Nerdscurvy.
 
-![Screenshot](docs/screenshot.jpg)
+![CarryOn 2.0 Title Vista](docs/CarryOn-1080x720.jpg)
 
 ## Overview
 

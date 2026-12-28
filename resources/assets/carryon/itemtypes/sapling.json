@@ -83,14 +83,18 @@
 		"sapling-walnut-large-leaves",
 		"sapling-walnut-large-trunk",
 		"sapling-walnut-small-leaves",
-		"sapling-walnut-small-trunk"
+		"sapling-walnut-small-trunk",
+		"sapling-willow-large-trunk",
+		"sapling-willow-small-trunk"
 	],
 	"shape": {
 		"base": "carryon:item/tree/{wood}-{size}-{part}"
 	},
 	"shapeByType": {
 		"*-greenbambooshoots-small-trunk": {"base": "carryon:item/tree/greenbambooshoots-small-trunk"},
-		"*-brownbambooshoots-small-trunk": {"base": "carryon:item/tree/brownbambooshoots-small-trunk"}
+		"*-brownbambooshoots-small-trunk": {"base": "carryon:item/tree/brownbambooshoots-small-trunk"},
+		"*-willow-small-trunk": {"base": "game:block/plant/sapling/plaintree/willow"},
+		"*-willow-large-trunk": {"base": "game:block/plant/sapling/plaintree/potted/willow-large"}
 	},
 	"creativeinventory": {},
 	"attributes": {

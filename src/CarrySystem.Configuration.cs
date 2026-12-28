@@ -8,6 +8,7 @@ using CarryOn.Common.Behaviors;
 using CarryOn.Client.Logic.TransformTemplates;
 using CarryOn.Server.Logic;
 using CarryOn.Server.Logic.BehavioralConditions;
+using CarryOn.Utility;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Vintagestory.API.Client;
@@ -105,7 +106,7 @@ namespace CarryOn
                 }
 
                 ServerApi.Logger.Debug("CarryOn: Persisting config to disk via StoreModConfig");
-                ServerApi.StoreModConfig(Config, ConfigFile);
+                GameDataPaths.StoreModConfig(Config, ConfigFile);
             };
             onConfigChangedBroadcastToClients = _ =>
                 {
