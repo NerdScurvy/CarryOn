@@ -5,7 +5,14 @@ All notable changes to **Carry On** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project aims to follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-28
+
+Stable release of the 2.0 line. Requires Vintage Story 1.22.0 or newer and
+[CarryOnLib](https://mods.vintagestory.at/carryonlib) 1.0.0 (update CarryOnLib
+alongside Carry On). Back up your world and your `CarryOnConfig.json` before
+updating, especially if you are upgrading from 1.x. Vintage Story 1.23
+pre-releases have preliminary compatibility support only; use them with caution
+while 1.23 is still in pre-release.
 
 ### Added
 
@@ -15,6 +22,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   item, using the vanilla 1.23 potted willow shapes with their seasonal and
   climate tints. The willow variants are only in `allowedVariants`, so Vintage
   Story 1.22 installs simply never resolve them and need no extra assets.
+- **Updated mod icon and README title image.**
 
 ### Fixed
 
@@ -32,6 +40,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
   `GamePaths.DataPath` / `GamePaths.ModConfig` for config load/save,
   dropped-block records, pack-adjustment logs, and carryable reports, so none of
   those throw on 1.23 while remaining compatible with 1.22.
+
+### Internal
+
+- Test-only (not shipped with the mod): added regression scenarios for the
+  tracking-off block-removal guard and for config / dropped-block path round-trips
+  under a `--dataPath` containing `..`, and fixed the test inventory generator's
+  class-scope and inline-attribute parsing.
 
 ## [2.0.0-rc.2] - 2026-12-20
 
